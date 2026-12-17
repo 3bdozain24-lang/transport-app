@@ -970,7 +970,17 @@
           <h4 style="color:#1E3A5F;margin-top:20px">تفاصيل النقلات المسددة:</h4>
           <table><thead><tr><th>م</th><th>التاريخ</th><th>خط السير</th><th>المحافظة</th><th>التكلفة</th></tr></thead>
           <tbody>${rows || '<tr><td colspan="5" style="padding:10px">المبلغ لم يكفِ لسداد نقلة كاملة</td></tr>'}</tbody></table>
-          <div class="np" style="text-align:center;margin-top:20px">
+          <div style="display:flex;justify-content:space-between;margin-top:50px;padding-top:20px;border-top:1px dashed #cbd5e1;text-align:center">
+            <div style="width:45%">
+              <p style="font-weight:bold;color:#1E3A5F;margin-bottom:40px">توقيع شركة الشحن (${comp})</p>
+              <p style="border-top:1px solid #1E3A5F;padding-top:6px;color:#475569;font-size:13px">الاسم والتوقيع / الختم</p>
+            </div>
+            <div style="width:45%">
+              <p style="font-weight:bold;color:#1E3A5F;margin-bottom:40px">توقيع المسئول (المسلّم)</p>
+              <p style="border-top:1px solid #1E3A5F;padding-top:6px;color:#475569;font-size:13px">عبد الرحمن زين</p>
+            </div>
+          </div>
+          <div class="np" style="text-align:center;margin-top:25px">
             <button onclick="window.print()" style="background:#1E3A5F;color:#fff;border:none;padding:10px 25px;border-radius:6px;cursor:pointer;font-size:15px">طباعة الإيصال / حفظ PDF</button>
           </div>
         </div></body></html>`);
