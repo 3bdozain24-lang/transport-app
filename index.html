@@ -98,7 +98,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-semibold mb-1">التاريخ (تلقائي حسب الجهاز)</label>
-              <input id="f-date" type="date" readonly class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 cursor-not-allowed" />
+              <input id="f-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 cursor-not-allowed" />
             </div>
             <div>
               <label class="block text-sm font-semibold mb-1">المحافظة</label>
@@ -571,8 +571,7 @@
     }
 
     async function saveTrip() {
-      const trip_date = getLocalToday();
-      document.getElementById("f-date").value = trip_date;
+      const trip_date = document.getElementById("f-date").value || getLocalToday();
       const route = document.getElementById("f-route").value.trim();
       const governorate = document.getElementById("f-gov").value;
       const company = document.getElementById("f-comp").value;
