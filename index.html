@@ -169,7 +169,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 class="text-2xl font-bold text-[#1E3A5F]">📋 سجل حركة النقل الكامل</h2>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="bulkMarkPaid()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">✅ تعليم المحدد Paid</button>
+            <button onclick="bulkMarkPaid()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">✅ تعليم المحدد مدفوع</button>
             <button onclick="bulkDeleteLog()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🗑️ حذف المحدد</button>
             <button onclick="loadLog()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
           </div>
@@ -387,8 +387,8 @@
         <div>
           <label class="block text-xs font-bold mb-1">حالة السداد</label>
           <select id="e-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-            <option value="Unpaid (Credit)">Unpaid (Credit)</option>
-            <option value="Paid">Paid</option>
+            <option value="Unpaid (Credit)">غير مدفوع (آجل)</option>
+            <option value="Paid">مدفوع</option>
           </select>
         </div>
         <div class="md:col-span-2">
@@ -429,6 +429,10 @@
     const SUPABASE_URL = "https://cnsjyrslvejazofnhtwu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LE5RszsDku8JcvOUTxkGmA_HTaBQot2";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    function formatStatus(status) {
+      return status === "Paid" ? "مدفوع" : "غير مدفوع (آجل)";
+    }
 
     let currentUser = null;
     let govMap = {};
@@ -610,8 +614,8 @@
       tbody.innerHTML = "";
       allLogTrips.forEach(t => {
         const badge = t.status === "Paid"
-          ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">Paid</span>`
-          : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${t.status}</span>`;
+          ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`
+          : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
         tbody.innerHTML += `
           <tr class="border-b hover:bg-slate-50">
             <td class="p-2"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" /></td>
@@ -662,7 +666,7 @@
       if (ids.length === 0) return alert("يرجى تحديد نقلة واحدة على الأقل");
       await db.from("trips").update({ status: "Paid" }).in("id", ids);
       loadLog();
-      alert(`✅ تم تحويل ${ids.length} نقلة إلى Paid`);
+      alert(`✅ تم تحويل ${ids.length} نقلة إلى مدفوع`);
     }
 
     function openEditModal(id) {
@@ -732,8 +736,8 @@
       tbody.innerHTML = "";
       allMonthlyTrips.forEach(t => {
         const badge = t.status === "Paid"
-          ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">Paid</span>`
-          : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${t.status}</span>`;
+          ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`
+          : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
         tbody.innerHTML += `
           <tr class="border-b hover:bg-slate-50">
             <td class="p-3"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td>
@@ -856,7 +860,8 @@
       const comp = document.getElementById("m-comp").value;
       const { data } = await db.from("trips").select("id,trip_date,route,governorate,company,cost,driver,notes,status")
         .eq("year", y).eq("month", m).eq("company", comp);
-      const ws = XLSX.utils.json_to_sheet(data || []);
+      const formatted = (data || []).map(r => ({ ...r, status: formatStatus(r.status) }));
+      const ws = XLSX.utils.json_to_sheet(formatted);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`);
       XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
@@ -897,7 +902,6 @@
       document.getElementById("a-kpi-debt").textContent = totalDebt.toLocaleString() + " ج.م";
       document.getElementById("a-kpi-avg").textContent = Math.round(avgCost).toLocaleString() + " ج.م";
 
-      // تحليل الشركات
       const compStats = {};
       tList.forEach(t => {
         if (!compStats[t.company]) compStats[t.company] = { cnt: 0, cost: 0, paid: 0 };
@@ -934,7 +938,6 @@
           </tr>`;
       });
 
-      // رسم بياني شهري (أو حسب الشركات عند اختيار شهر محدد)
       const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
       let labels = [], costSeries = [], paidSeries = [];
       if (m === "all") {
