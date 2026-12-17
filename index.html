@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة وحركة النقل</title>
+  <meta name="theme-color" content="#1E3A5F" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background: #f1f5f9; }
+    .hidden { display: none !important; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- ========================================================= -->
+  <!-- 1. شاشة تسجيل الدخول -->
+  <!-- ========================================================= -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-lg p-8 border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-[#1E3A5F] text-white rounded-2xl flex items-center justify-center text-3xl mx-auto mb-3">🚚</div>
+        <h1 class="text-2xl font-bold text-[#1E3A5F]">نظام إدارة وحركة النقل</h1>
+        <p class="text-sm text-slate-500 mt-1">مزامنة فورية بين الكمبيوتر والهاتف</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold mb-1">اسم المستخدم</label>
+          <input id="login-user" type="text" placeholder="admin أو user" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-center" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1">كلمة المرور</label>
+          <input id="login-pass" type="password" placeholder="••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-center" />
+        </div>
+        <button onclick="handleLogin()" class="w-full bg-[#1E3A5F] hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition">دخول</button>
+        <p id="login-error" class="text-red-600 text-sm text-center font-semibold hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. التطبيق الرئيسي -->
+  <!-- ========================================================= -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col md:flex-row">
+    
+    <!-- الشريط الجانبي / العلوي للموبايل -->
+    <aside class="bg-[#1E3A5F] text-white w-full md:w-64 md:min-h-screen p-4 flex flex-col justify-between no-print">
+      <div>
+        <div class="flex items-center justify-between md:block mb-4 md:mb-6 border-b border-slate-600 pb-4">
+          <div>
+            <h2 class="text-xl font-bold">🚚 حركة النقل</h2>
+            <p id="user-badge" class="text-xs text-teal-300 mt-1"></p>
+          </div>
+          <button onclick="logout()" class="md:hidden bg-red-600 px-3 py-1.5 rounded-lg text-xs font-bold">خروج</button>
+        </div>
+        <nav class="flex md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0">
+          <button onclick="showTab('register')" id="nav-register" class="nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap bg-teal-600">📝 تسجيل نقلة</button>
+          <button onclick="showTab('dashboard')" id="nav-dashboard" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📊 الإحصائيات</button>
+          <button onclick="showTab('log')" id="nav-log" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📋 سجل الحركة</button>
+          <button onclick="showTab('monthly')" id="nav-monthly" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">💳 التقرير والسداد</button>
+          <button onclick="showTab('settings')" id="nav-settings" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">⚙️ الإعدادات</button>
+        </nav>
+      </div>
+      <button onclick="logout()" class="hidden md:block w-full bg-red-600 hover:bg-red-700 py-2.5 rounded-xl font-bold text-sm mt-6">تسجيل خروج</button>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 p-4 md:p-8 overflow-y-auto">
+
+      <!-- تبويب 1: تسجيل نقلة جديدة -->
+      <section id="tab-register" class="tab-section">
+        <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📝 تسجيل نقلة جديدة (حساب آجل)</h2>
+        <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold mb-1">التاريخ (تلقائي)</label>
+              <input id="f-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">المحافظة</label>
+              <select id="f-gov" onchange="onGovChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">خط السير (يدوي)</label>
+              <input id="f-route" type="text" placeholder="مثال: من المصنع إلى السادات ثم الزمالك" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">شركة الشحن</label>
+              <select id="f-comp" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">تكلفة النقل (ج.م)</label>
+              <input id="f-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-[#1E3A5F]" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">اسم السائق</label>
+              <input id="f-driver" type="text" placeholder="اسم السائق" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">ملاحظات</label>
+              <input id="f-notes" type="text" placeholder="اختياري" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+          </div>
+          <button onclick="saveTrip()" class="mt-6 w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition">💾 حفظ النقلة في السجل</button>
+        </div>
+      </section>
+
+      <!-- تبويب 2: لوحة الإحصائيات -->
+      <section id="tab-dashboard" class="tab-section hidden">
+        <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📊 لوحة الإحصائيات وموقف المديونية</h2>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-[#1E3A5F] text-white p-5 rounded-2xl shadow-sm">
+            <p class="text-xs opacity-80">إجمالي النقلات</p>
+            <p id="kpi-count" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-blue-600 text-white p-5 rounded-2xl shadow-sm">
+            <p class="text-xs opacity-80">إجمالي التكلفة</p>
+            <p id="kpi-cost" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-teal-600 text-white p-5 rounded-2xl shadow-sm">
+            <p class="text-xs opacity-80">إجمالي المسدد</p>
+            <p id="kpi-paid" class="text-2xl font-bold mt-1">0</p>
+          </div>
+          <div class="bg-red-600 text-white p-5 rounded-2xl shadow-sm">
+            <p class="text-xs opacity-80">المديونية المتبقية</p>
+            <p id="kpi-debt" class="text-2xl font-bold mt-1">0</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-200 overflow-x-auto">
+          <h3 class="font-bold text-lg text-[#1E3A5F] mb-3">ملخص حساب كل شركة شحن</h3>
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-[#1E3A5F]">
+                <th class="p-3 border">شركة الشحن</th>
+                <th class="p-3 border">عدد النقلات</th>
+                <th class="p-3 border">الإجمالي</th>
+                <th class="p-3 border">المسدد</th>
+                <th class="p-3 border">المتبقي (دين)</th>
+              </tr>
+            </thead>
+            <tbody id="dash-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- تبويب 3: سجل الحركة -->
+      <section id="tab-log" class="tab-section hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">📋 سجل حركة النقل الكامل</h2>
+          <button onclick="loadLog()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-[#1E3A5F] text-white">
+                <th class="p-3">م</th>
+                <th class="p-3">التاريخ</th>
+                <th class="p-3">خط السير</th>
+                <th class="p-3">المحافظة</th>
+                <th class="p-3">الشركة</th>
+                <th class="p-3">التكلفة</th>
+                <th class="p-3">السائق</th>
+                <th class="p-3">الحالة</th>
+                <th class="p-3">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="log-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- تبويب 4: التقرير الشهري والسداد الجزئي (FIFO) -->
+      <section id="tab-monthly" class="tab-section hidden">
+        <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">💳 التقرير الشهري والسداد الجزئي وإصدار الإيصال</h2>
+        <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 mb-4 flex flex-wrap items-end gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">السنة</label>
+            <input id="m-year" type="number" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-center" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الشهر</label>
+            <input id="m-month" type="number" min="1" max="12" class="w-20 px-3 py-2 rounded-xl border border-slate-300 text-center" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">شركة الشحن</label>
+            <select id="m-comp" class="px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+          </div>
+          <button onclick="loadMonthly()" class="bg-blue-600 text-white px-5 py-2 rounded-xl font-bold text-sm">عرض</button>
+          <button onclick="exportMonthlyExcel()" class="bg-teal-600 text-white px-4 py-2 rounded-xl font-bold text-sm">📥 تصدير Excel</button>
+          <button onclick="openPaymentModal()" class="bg-purple-700 text-white px-5 py-2 rounded-xl font-bold text-sm">💵 سداد وإصدار إيصال</button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-[#1E3A5F] text-white">
+                <th class="p-3">م</th>
+                <th class="p-3">التاريخ</th>
+                <th class="p-3">خط السير</th>
+                <th class="p-3">المحافظة</th>
+                <th class="p-3">التكلفة</th>
+                <th class="p-3">السائق</th>
+                <th class="p-3">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="monthly-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- تبويب 5: الإعدادات -->
+      <section id="tab-settings" class="tab-section hidden space-y-6">
+        <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والمستخدمين</h2>
+        
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة شركة شحن جديدة</h3>
+          <div class="flex gap-2">
+            <input id="s-comp-name" type="text" placeholder="اسم شركة الشحن" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
+            <button onclick="addCompany()" class="bg-teal-600 text-white px-5 py-2 rounded-xl font-bold">إضافة</button>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة / تعديل سعر محافظة</h3>
+          <div class="flex flex-wrap gap-2">
+            <input id="s-gov-name" type="text" placeholder="اسم المحافظة" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="s-gov-price" type="number" placeholder="السعر" class="w-32 px-3 py-2 rounded-xl border border-slate-300 text-center" />
+            <button onclick="saveGovPrice()" class="bg-blue-600 text-white px-5 py-2 rounded-xl font-bold">حفظ السعر</button>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة / تعديل مستخدم</h3>
+          <div class="flex flex-wrap gap-2 mb-4">
+            <input id="s-user-name" type="text" placeholder="Username" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="s-user-pass" type="text" placeholder="Password" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
+            <select id="s-user-role" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="user">user (تسجيل فقط)</option>
+              <option value="admin">admin (صلاحيات كاملة)</option>
+            </select>
+            <button onclick="saveUser()" class="bg-[#1E3A5F] text-white px-5 py-2 rounded-xl font-bold">حفظ</button>
+          </div>
+          <div id="users-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- نافذة إدخال المبلغ المدفوع (سداد جزئي FIFO) -->
+  <div id="pay-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+      <h3 class="text-xl font-bold text-[#1E3A5F] mb-2">💵 إدخال المبلغ المسدد الآن</h3>
+      <p id="pay-modal-info" class="text-sm text-red-600 font-bold mb-4"></p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-semibold mb-1">المبلغ المدفوع (ج.م)</label>
+          <input id="pay-amount" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-center text-lg" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1">طريقة الدفع / رقم المرجع</label>
+          <input id="pay-method" type="text" value="كاش" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center" />
+        </div>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button onclick="confirmPartialPayment()" class="flex-1 bg-purple-700 text-white py-2.5 rounded-xl font-bold">تأكيد وإصدار إيصال</button>
+        <button onclick="closePayModal()" class="px-4 bg-slate-200 text-slate-800 py-2.5 rounded-xl font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // ضع بيانات مشروعك من Supabase هنا:
+    // =========================================================
+   const SUPABASE_URL = "https://cnsjyrslvejazofnhtwu.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_LE5RszsDku8JcvOUTxkGmA_HTaBQot2";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let currentUser = null;
+    let govMap = {};
+    let currentUnpaidTrips = [];
+
+    // تهيئة التواريخ
+    const today = new Date();
+    document.getElementById("f-date").value = today.toISOString().split("T")[0];
+    document.getElementById("m-year").value = today.getFullYear();
+    document.getElementById("m-month").value = today.getMonth() + 1;
+
+    // تسجيل الدخول
+    async function handleLogin() {
+      const username = document.getElementById("login-user").value.trim();
+      const password = document.getElementById("login-pass").value.trim();
+      const errEl = document.getElementById("login-error");
+      errEl.classList.add("hidden");
+
+      const { data, error } = await db
+        .from("users")
+        .select("*")
+        .eq("username", username)
+        .eq("password", password)
+        .single();
+
+      if (error || !data) {
+        errEl.textContent = "اسم المستخدم أو كلمة المرور غير صحيحة";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      currentUser = data;
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+      document.getElementById("user-badge").textContent =
+        `${data.username} (${data.role === "admin" ? "مدير النظام" : "تسجيل فقط"})`;
+
+      // إخفاء صفحات الأدمن عن المستخدم العادي
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.classList.toggle("hidden", data.role !== "admin");
+      });
+
+      await loadDropdowns();
+      showTab(data.role === "admin" ? "dashboard" : "register");
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("app-screen").classList.add("hidden");
+      document.getElementById("login-screen").classList.remove("hidden");
+      document.getElementById("login-pass").value = "";
+    }
+
+    function showTab(name) {
+      document.querySelectorAll(".tab-section").forEach(s => s.classList.add("hidden"));
+      document.getElementById(`tab-${name}`).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("bg-teal-600"));
+      const btn = document.getElementById(`nav-${name}`);
+      if (btn) btn.classList.add("bg-teal-600");
+
+      if (name === "dashboard") loadDashboard();
+      if (name === "log") loadLog();
+      if (name === "monthly") loadMonthly();
+      if (name === "settings") loadUsersList();
+    }
+
+    async function loadDropdowns() {
+      const { data: govs } = await db.from("governorates").select("*").order("id");
+      const { data: comps } = await db.from("companies").select("*").order("id");
+
+      govMap = {};
+      const fGov = document.getElementById("f-gov");
+      fGov.innerHTML = "";
+      (govs || []).forEach(g => {
+        govMap[g.name] = g.price;
+        fGov.innerHTML += `<option value="${g.name}">${g.name}</option>`;
+      });
+      onGovChange();
+
+      const fComp = document.getElementById("f-comp");
+      const mComp = document.getElementById("m-comp");
+      fComp.innerHTML = "";
+      mComp.innerHTML = "";
+      (comps || []).forEach(c => {
+        fComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+        mComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+      });
+    }
+
+    function onGovChange() {
+      const gov = document.getElementById("f-gov").value;
+      document.getElementById("f-cost").value = govMap[gov] ?? 0;
+    }
+
+    async function saveTrip() {
+      const trip_date = document.getElementById("f-date").value;
+      const route = document.getElementById("f-route").value.trim();
+      const governorate = document.getElementById("f-gov").value;
+      const company = document.getElementById("f-comp").value;
+      const cost = parseFloat(document.getElementById("f-cost").value || 0);
+      const driver = document.getElementById("f-driver").value.trim();
+      const notes = document.getElementById("f-notes").value.trim();
+
+      if (!route) return alert("يرجى كتابة خط السير");
+      const [year, month] = trip_date.split("-").map(Number);
+
+      const { error } = await db.from("trips").insert([{
+        trip_date, route, governorate, company, cost, driver, notes,
+        year, month, status: "Unpaid (Credit)"
+      }]);
+
+      if (error) return alert("خطأ في الحفظ: " + error.message);
+
+      document.getElementById("f-route").value = "";
+      document.getElementById("f-driver").value = "";
+      document.getElementById("f-notes").value = "";
+      alert("✅ تم تسجيل النقلة بنجاح بحالة (غير مدفوع - آجل)");
+    }
+
+    async function loadDashboard() {
+      const { data: trips } = await db.from("trips").select("*");
+      const { data: payments } = await db.from("payments").select("*");
+
+      const totalCount = (trips || []).length;
+      const totalCost = (trips || []).reduce((s, t) => s + Number(t.cost), 0);
+      const totalPaid = (payments || []).reduce((s, p) => s + Number(p.amount), 0);
+      const debt = totalCost - totalPaid;
+
+      document.getElementById("kpi-count").textContent = totalCount;
+      document.getElementById("kpi-cost").textContent = totalCost.toLocaleString() + " ج.م";
+      document.getElementById("kpi-paid").textContent = totalPaid.toLocaleString() + " ج.م";
+      document.getElementById("kpi-debt").textContent = debt.toLocaleString() + " ج.م";
+
+      const stats = {};
+      (trips || []).forEach(t => {
+        if (!stats[t.company]) stats[t.company] = { cnt: 0, total: 0, paid: 0 };
+        stats[t.company].cnt++;
+        stats[t.company].total += Number(t.cost);
+      });
+      (payments || []).forEach(p => {
+        if (!stats[p.company]) stats[p.company] = { cnt: 0, total: 0, paid: 0 };
+        stats[p.company].paid += Number(p.amount);
+      });
+
+      const tbody = document.getElementById("dash-table-body");
+      tbody.innerHTML = "";
+      Object.entries(stats).forEach(([comp, s]) => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-3 border font-bold">${comp}</td>
+            <td class="p-3 border">${s.cnt}</td>
+            <td class="p-3 border">${s.total.toLocaleString()}</td>
+            <td class="p-3 border text-teal-700 font-bold">${s.paid.toLocaleString()}</td>
+            <td class="p-3 border text-red-600 font-bold">${(s.total - s.paid).toLocaleString()}</td>
+          </tr>`;
+      });
+    }
+
+    async function loadLog() {
+      const { data: trips } = await db.from("trips").select("*").order("id", { ascending: false });
+      const tbody = document.getElementById("log-table-body");
+      tbody.innerHTML = "";
+      (trips || []).forEach(t => {
+        const badge = t.status === "Paid"
+          ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">Paid</span>`
+          : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${t.status}</span>`;
+        tbody.innerHTML += `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-2">${t.id}</td>
+            <td class="p-2">${t.trip_date}</td>
+            <td class="p-2 text-right">${t.route}</td>
+            <td class="p-2">${t.governorate}</td>
+            <td class="p-2">${t.company}</td>
+            <td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
+            <td class="p-2">${t.driver || ""}</td>
+            <td class="p-2">${badge}</td>
+            <td class="p-2"><button onclick="deleteTrip(${t.id})" class="text-red-600 font-bold text-xs">حذف</button></td>
+          </tr>`;
+      });
+    }
+
+    async function deleteTrip(id) {
+      if (!confirm("هل تريد حذف النقلة رقم " + id + "؟")) return;
+      await db.from("trips").delete().eq("id", id);
+      loadLog();
+    }
+
+    async function loadMonthly() {
+      const y = Number(document.getElementById("m-year").value);
+      const m = Number(document.getElementById("m-month").value);
+      const comp = document.getElementById("m-comp").value;
+
+      const { data: trips } = await db
+        .from("trips")
+        .select("*")
+        .eq("year", y)
+        .eq("month", m)
+        .eq("company", comp)
+        .order("trip_date", { ascending: true })
+        .order("id", { ascending: true });
+
+      const tbody = document.getElementById("monthly-table-body");
+      tbody.innerHTML = "";
+      (trips || []).forEach(t => {
+        const badge = t.status === "Paid"
+          ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">Paid</span>`
+          : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${t.status}</span>`;
+        tbody.innerHTML += `
+          <tr class="border-b">
+            <td class="p-3">${t.id}</td>
+            <td class="p-3">${t.trip_date}</td>
+            <td class="p-3 text-right">${t.route}</td>
+            <td class="p-3">${t.governorate}</td>
+            <td class="p-3 font-bold">${Number(t.cost).toLocaleString()}</td>
+            <td class="p-3">${t.driver || ""}</td>
+            <td class="p-3">${badge}</td>
+          </tr>`;
+      });
+    }
+
+    async function openPaymentModal() {
+      const y = Number(document.getElementById("m-year").value);
+      const m = Number(document.getElementById("m-month").value);
+      const comp = document.getElementById("m-comp").value;
+
+      const { data } = await db
+        .from("trips")
+        .select("*")
+        .eq("year", y)
+        .eq("month", m)
+        .eq("company", comp)
+        .neq("status", "Paid")
+        .order("trip_date", { ascending: true })
+        .order("id", { ascending: true });
+
+      currentUnpaidTrips = data || [];
+      if (currentUnpaidTrips.length === 0) {
+        return alert("لا توجد نقلات غير مدفوعة لهذه الشركة في هذا الشهر");
+      }
+
+      const totalUnpaid = currentUnpaidTrips.reduce((s, t) => s + Number(t.cost), 0);
+      document.getElementById("pay-modal-info").textContent =
+        `إجمالي المتبقي (${currentUnpaidTrips.length} نقلة): ${totalUnpaid.toLocaleString()} ج.م`;
+      document.getElementById("pay-amount").value = totalUnpaid;
+      document.getElementById("pay-modal").classList.remove("hidden");
+    }
+
+    function closePayModal() {
+      document.getElementById("pay-modal").classList.add("hidden");
+    }
+
+    async function confirmPartialPayment() {
+      const payAmount = parseFloat(document.getElementById("pay-amount").value || 0);
+      const method = document.getElementById("pay-method").value.trim() || "كاش";
+      if (payAmount <= 0) return alert("أدخل مبلغاً صحيحاً");
+
+      const y = Number(document.getElementById("m-year").value);
+      const m = Number(document.getElementById("m-month").value);
+      const comp = document.getElementById("m-comp").value;
+
+      let leftover = payAmount;
+      const paidTrips = [];
+      for (const t of currentUnpaidTrips) {
+        if (leftover >= Number(t.cost)) {
+          await db.from("trips").update({ status: "Paid" }).eq("id", t.id);
+          paidTrips.push(t);
+          leftover -= Number(t.cost);
+        } else {
+          break;
+        }
+      }
+
+      const pay_date = new Date().toISOString().split("T")[0];
+      const { data: insertedPay } = await db.from("payments").insert([{
+        pay_date, company: comp, amount: payAmount, year: y, month: m,
+        method, notes: `سداد ${paidTrips.length} نقلة (${m}/${y})`
+      }]).select().single();
+
+      const { data: remTrips } = await db
+        .from("trips")
+        .select("cost")
+        .eq("year", y)
+        .eq("month", m)
+        .eq("company", comp)
+        .neq("status", "Paid");
+
+      const remainingDebt = (remTrips || []).reduce((s, t) => s + Number(t.cost), 0);
+
+      closePayModal();
+      await loadMonthly();
+      openReceiptWindow(insertedPay.id, pay_date, comp, payAmount, y, m, method, paidTrips, leftover, remainingDebt);
+    }
+
+    function openReceiptWindow(id, payDate, comp, amount, y, m, method, paidTrips, leftover, remainingDebt) {
+      const rows = paidTrips.map(t => `
+        <tr>
+          <td style="border:1px solid #cbd5e1;padding:8px">${t.id}</td>
+          <td style="border:1px solid #cbd5e1;padding:8px">${t.trip_date}</td>
+          <td style="border:1px solid #cbd5e1;padding:8px">${t.route}</td>
+          <td style="border:1px solid #cbd5e1;padding:8px">${t.governorate}</td>
+          <td style="border:1px solid #cbd5e1;padding:8px">${Number(t.cost).toLocaleString()} ج.م</td>
+        </tr>`).join("");
+
+      const win = window.open("", "_blank");
+      win.document.write(`
+        <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>إيصال سداد #${id}</title>
+        <style>body{font-family:Tahoma,Arial;padding:30px;direction:rtl;background:#f8fafc}
+        .box{max-width:700px;margin:auto;background:#fff;border:2px solid #1E3A5F;padding:25px;border-radius:10px}
+        table{width:100%;border-collapse:collapse;margin-top:12px;text-align:center}
+        th{background:#1E3A5F;color:#fff;padding:8px;border:1px solid #cbd5e1}
+        td.lbl{background:#f1f5f9;font-weight:bold;text-align:right;width:45%;padding:8px;border:1px solid #cbd5e1}
+        @media print{.np{display:none}}</style></head><body>
+        <div class="box">
+          <h2 style="text-align:center;color:#1E3A5F;margin:0">إيصال سداد دفعة (جزئي / كلي)</h2>
+          <p style="text-align:center;color:#475569">رقم الإيصال: <b>#${id}</b> | التاريخ: ${payDate}</p>
+          <table>
+            <tr><td class="lbl">شركة الشحن</td><td style="border:1px solid #cbd5e1;padding:8px">${comp}</td></tr>
+            <tr><td class="lbl">الفترة</td><td style="border:1px solid #cbd5e1;padding:8px">${m} / ${y}</td></tr>
+            <tr><td class="lbl">طريقة الدفع</td><td style="border:1px solid #cbd5e1;padding:8px">${method}</td></tr>
+            <tr><td class="lbl">المبلغ المدفوع</td><td style="border:1px solid #cbd5e1;padding:8px;color:#0D9488;font-weight:bold;font-size:18px">${amount.toLocaleString()} ج.م</td></tr>
+            <tr><td class="lbl">عدد النقلات المغطاة</td><td style="border:1px solid #cbd5e1;padding:8px">${paidTrips.length} نقلة</td></tr>
+            ${leftover > 0 ? `<tr><td class="lbl">رصيد متبقي من الدفعة</td><td style="border:1px solid #cbd5e1;padding:8px;color:#2563EB;font-weight:bold">${leftover.toLocaleString()} ج.م</td></tr>` : ""}
+            <tr><td class="lbl">المديونية المتبقية للشهر</td><td style="border:1px solid #cbd5e1;padding:8px;color:#DC2626;font-weight:bold">${remainingDebt.toLocaleString()} ج.م</td></tr>
+          </table>
+          <h4 style="color:#1E3A5F;margin-top:20px">تفاصيل النقلات المسددة:</h4>
+          <table><thead><tr><th>م</th><th>التاريخ</th><th>خط السير</th><th>المحافظة</th><th>التكلفة</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="5" style="padding:10px">المبلغ لم يكفِ لسداد نقلة كاملة</td></tr>'}</tbody></table>
+          <div class="np" style="text-align:center;margin-top:20px">
+            <button onclick="window.print()" style="background:#1E3A5F;color:#fff;border:none;padding:10px 25px;border-radius:6px;cursor:pointer;font-size:15px">طباعة الإيصال / حفظ PDF</button>
+          </div>
+        </div></body></html>`);
+      win.document.close();
+    }
+
+    async function exportMonthlyExcel() {
+      const y = Number(document.getElementById("m-year").value);
+      const m = Number(document.getElementById("m-month").value);
+      const comp = document.getElementById("m-comp").value;
+      const { data } = await db.from("trips").select("id,trip_date,route,governorate,company,cost,driver,notes,status")
+        .eq("year", y).eq("month", m).eq("company", comp);
+      const ws = XLSX.utils.json_to_sheet(data || []);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`);
+      XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
+    }
+
+    // الإعدادات
+    async function addCompany() {
+      const name = document.getElementById("s-comp-name").value.trim();
+      if (!name) return;
+      const { error } = await db.from("companies").insert([{ name }]);
+      if (error) return alert("الشركة موجودة بالفعل أو حدث خطأ");
+      document.getElementById("s-comp-name").value = "";
+      await loadDropdowns();
+      alert("✅ تمت إضافة الشركة بنجاح");
+    }
+
+    async function saveGovPrice() {
+      const name = document.getElementById("s-gov-name").value.trim();
+      const price = parseFloat(document.getElementById("s-gov-price").value || 0);
+      if (!name) return;
+      await db.from("governorates").upsert([{ name, price }], { onConflict: "name" });
+      document.getElementById("s-gov-name").value = "";
+      document.getElementById("s-gov-price").value = "";
+      await loadDropdowns();
+      alert("✅ تم حفظ سعر المحافظة");
+    }
+
+    async function saveUser() {
+      const username = document.getElementById("s-user-name").value.trim();
+      const password = document.getElementById("s-user-pass").value.trim();
+      const role = document.getElementById("s-user-role").value;
+      if (!username || !password) return;
+      await db.from("users").upsert([{ username, password, role }], { onConflict: "username" });
+      document.getElementById("s-user-name").value = "";
+      document.getElementById("s-user-pass").value = "";
+      loadUsersList();
+      alert("✅ تم حفظ المستخدم");
+    }
+
+    async function loadUsersList() {
+      const { data } = await db.from("users").select("*").order("id");
+      const box = document.getElementById("users-list");
+      box.innerHTML = "";
+      (data || []).forEach(u => {
+        box.innerHTML += `
+          <div class="flex items-center justify-between bg-slate-50 px-4 py-2 rounded-xl border">
+            <span><b>${u.username}</b> — <span class="text-xs text-slate-600">${u.role}</span></span>
+            ${u.username !== "admin" ? `<button onclick="deleteUser('${u.username}')" class="text-red-600 text-xs font-bold">حذف</button>` : ""}
+          </div>`;
+      });
+    }
+
+    async function deleteUser(username) {
+      await db.from("users").delete().eq("username", username);
+      loadUsersList();
+    }
+  </script>
+</body>
+</html>
