@@ -97,8 +97,8 @@
         <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-sm font-semibold mb-1">التاريخ (تلقائي)</label>
-              <input id="f-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50" />
+              <label class="block text-sm font-semibold mb-1">التاريخ (تلقائي حسب الجهاز)</label>
+              <input id="f-date" type="date" readonly class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 cursor-not-allowed" />
             </div>
             <div>
               <label class="block text-sm font-semibold mb-1">المحافظة</label>
@@ -455,6 +455,15 @@
       return status === "Paid" ? "مدفوع" : "غير مدفوع (آجل)";
     }
 
+    // دالة للحصول على تاريخ اليوم حسب التوقيت المحلي للجهاز (YYYY-MM-DD)
+    function getLocalToday() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
     let currentUser = null;
     let govMap = {};
     let allLogTrips = [];
@@ -464,7 +473,7 @@
     let lastAnnualRows = [];
 
     const today = new Date();
-    document.getElementById("f-date").value = today.toISOString().split("T")[0];
+    document.getElementById("f-date").value = getLocalToday();
     document.getElementById("m-year").value = today.getFullYear();
     document.getElementById("m-month").value = today.getMonth() + 1;
     document.getElementById("a-year").value = today.getFullYear();
@@ -516,6 +525,7 @@
       const btn = document.getElementById(`nav-${name}`);
       if (btn) btn.classList.add("bg-teal-600");
 
+      if (name === "register") document.getElementById("f-date").value = getLocalToday();
       if (name === "dashboard") loadDashboard();
       if (name === "log") loadLog();
       if (name === "monthly") loadMonthly();
@@ -561,7 +571,8 @@
     }
 
     async function saveTrip() {
-      const trip_date = document.getElementById("f-date").value;
+      const trip_date = getLocalToday();
+      document.getElementById("f-date").value = trip_date;
       const route = document.getElementById("f-route").value.trim();
       const governorate = document.getElementById("f-gov").value;
       const company = document.getElementById("f-comp").value;
@@ -582,6 +593,7 @@
       document.getElementById("f-route").value = "";
       document.getElementById("f-driver").value = "";
       document.getElementById("f-notes").value = "";
+      document.getElementById("f-date").value = getLocalToday();
       alert("✅ تم تسجيل النقلة بنجاح بحالة (غير مدفوع - آجل)");
     }
 
@@ -591,7 +603,7 @@
     function downloadExcelTemplate() {
       const sample = [
         {
-          "التاريخ": new Date().toISOString().split("T")[0],
+          "التاريخ": getLocalToday(),
           "خط السير": "من المصنع إلى السادات",
           "المحافظة": "القاهرة",
           "شركة الشحن": "الحاج ادريس",
@@ -608,15 +620,23 @@
     }
 
     function normalizeExcelDate(val) {
-      if (!val) return new Date().toISOString().split("T")[0];
+      if (!val) return getLocalToday();
       if (typeof val === "number") {
         const d = new Date(Math.round((val - 25569) * 86400 * 1000));
-        return d.toISOString().split("T")[0];
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
       }
       const s = String(val).trim();
       const parsed = new Date(s);
-      if (!isNaN(parsed)) return parsed.toISOString().split("T")[0];
-      return new Date().toISOString().split("T")[0];
+      if (!isNaN(parsed)) {
+        const year = parsed.getFullYear();
+        const month = String(parsed.getMonth() + 1).padStart(2, "0");
+        const day = String(parsed.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+      return getLocalToday();
     }
 
     async function importExcelFile(event) {
@@ -923,7 +943,7 @@
         }
       }
 
-      const pay_date = new Date().toISOString().split("T")[0];
+      const pay_date = getLocalToday();
       const { data: insertedPay } = await db.from("payments").insert([{
         pay_date, company: comp, amount: payAmount, year: y, month: m,
         method, notes: `سداد ${paidTrips.length} نقلة (${m}/${y})`
