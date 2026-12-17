@@ -88,7 +88,7 @@
         </button>
       </div>
 
-      <!-- تبويب 1: تسجيل نقلة جديدة -->
+      <!-- تبويب 1: تسجيل نقلة جديدة + استيراد Excel -->
       <section id="tab-register" class="tab-section">
         <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📝 تسجيل نقلة جديدة (حساب آجل)</h2>
         <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl">
@@ -123,6 +123,24 @@
             </div>
           </div>
           <button onclick="saveTrip()" class="mt-6 w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition">💾 حفظ النقلة في السجل</button>
+        </div>
+
+        <!-- استيراد نقلات من ملف Excel -->
+        <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl mt-6">
+          <h3 class="text-lg font-bold text-[#1E3A5F] mb-2">📤 استيراد نقلات من ملف Excel</h3>
+          <p class="text-xs text-slate-500 mb-4">
+            يمكنك رفع ملف Excel (<code>.xlsx</code> أو <code>.xls</code> أو <code>.csv</code>) لإضافة عدة نقلات دفعة واحدة. يفضل أن تكون أسماء الأعمدة مطابقة للقالب الجاهز.
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="downloadExcelTemplate()" class="bg-slate-100 hover:bg-slate-200 text-[#1E3A5F] border border-slate-300 px-4 py-2 rounded-xl text-sm font-bold transition">
+              📥 تحميل قالب Excel جاهز
+            </button>
+            <label class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold cursor-pointer transition">
+              <span>📂 اختيار ملف Excel</span>
+              <input id="excel-upload" type="file" accept=".xlsx,.xls,.csv" onchange="importExcelFile(event)" class="hidden" />
+            </label>
+          </div>
+          <p id="excel-import-status" class="text-sm font-bold mt-3 hidden"></p>
         </div>
       </section>
 
@@ -562,6 +580,111 @@
       document.getElementById("f-driver").value = "";
       document.getElementById("f-notes").value = "";
       alert("✅ تم تسجيل النقلة بنجاح بحالة (غير مدفوع - آجل)");
+    }
+
+    // =========================================================
+    // استيراد نقلات من ملف Excel
+    // =========================================================
+    function downloadExcelTemplate() {
+      const sample = [
+        {
+          "التاريخ": new Date().toISOString().split("T")[0],
+          "خط السير": "من المصنع إلى السادات",
+          "المحافظة": "القاهرة",
+          "شركة الشحن": "الحاج ادريس",
+          "التكلفة": 6000,
+          "السائق": "اسم السائق",
+          "ملاحظات": "",
+          "الحالة": "غير مدفوع (آجل)"
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "النقلات");
+      XLSX.writeFile(wb, "template_trips.xlsx");
+    }
+
+    function normalizeExcelDate(val) {
+      if (!val) return new Date().toISOString().split("T")[0];
+      if (typeof val === "number") {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return d.toISOString().split("T")[0];
+      }
+      const s = String(val).trim();
+      const parsed = new Date(s);
+      if (!isNaN(parsed)) return parsed.toISOString().split("T")[0];
+      return new Date().toISOString().split("T")[0];
+    }
+
+    async function importExcelFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById("excel-import-status");
+      statusEl.className = "text-sm font-bold mt-3 text-blue-700";
+      statusEl.textContent = "⏳ جاري قراءة الملف وتحليل البيانات...";
+      statusEl.classList.remove("hidden");
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+        if (!rows.length) {
+          statusEl.className = "text-sm font-bold mt-3 text-red-600";
+          statusEl.textContent = "⚠️ الملف فارغ ولا يحتوي على بيانات.";
+          event.target.value = "";
+          return;
+        }
+
+        const toInsert = [];
+        for (const r of rows) {
+          const route = String(r["خط السير"] || r["route"] || "").trim();
+          if (!route) continue;
+
+          const trip_date = normalizeExcelDate(r["التاريخ"] || r["trip_date"] || r["date"]);
+          const [year, month] = trip_date.split("-").map(Number);
+          const rawStatus = String(r["الحالة"] || r["status"] || "").trim();
+          const status = (rawStatus === "مدفوع" || rawStatus.toLowerCase() === "paid")
+            ? "Paid"
+            : "Unpaid (Credit)";
+
+          toInsert.push({
+            trip_date,
+            route,
+            governorate: String(r["المحافظة"] || r["governorate"] || "").trim() || "غير محدد",
+            company: String(r["شركة الشحن"] || r["الشركة"] || r["company"] || "").trim() || "غير محدد",
+            cost: parseFloat(r["التكلفة"] || r["cost"] || 0) || 0,
+            driver: String(r["السائق"] || r["driver"] || "").trim(),
+            notes: String(r["ملاحظات"] || r["notes"] || "").trim(),
+            year,
+            month,
+            status
+          });
+        }
+
+        if (!toInsert.length) {
+          statusEl.className = "text-sm font-bold mt-3 text-red-600";
+          statusEl.textContent = "⚠️ لم يتم العثور على صفوف صالحة (تأكد من وجود عمود «خط السير»).";
+          event.target.value = "";
+          return;
+        }
+
+        const { error } = await db.from("trips").insert(toInsert);
+        if (error) {
+          statusEl.className = "text-sm font-bold mt-3 text-red-600";
+          statusEl.textContent = "❌ خطأ أثناء الحفظ: " + error.message;
+        } else {
+          statusEl.className = "text-sm font-bold mt-3 text-teal-700";
+          statusEl.textContent = `✅ تم استيراد ${toInsert.length} نقلة بنجاح إلى سجل الحركة!`;
+        }
+      } catch (err) {
+        statusEl.className = "text-sm font-bold mt-3 text-red-600";
+        statusEl.textContent = "❌ حدث خطأ في قراءة الملف: " + err.message;
+      }
+
+      event.target.value = "";
     }
 
     async function loadDashboard() {
