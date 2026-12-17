@@ -8,6 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Cairo', sans-serif; background: #f1f5f9; }
@@ -65,6 +66,7 @@
           <button onclick="showTab('dashboard')" id="nav-dashboard" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📊 الإحصائيات</button>
           <button onclick="showTab('log')" id="nav-log" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📋 سجل الحركة</button>
           <button onclick="showTab('monthly')" id="nav-monthly" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">💳 التقرير والسداد</button>
+          <button onclick="showTab('annual')" id="nav-annual" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📅 التقرير السنوي</button>
           <button onclick="showTab('settings')" id="nav-settings" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">⚙️ الإعدادات</button>
         </nav>
       </div>
@@ -162,16 +164,22 @@
         </div>
       </section>
 
-      <!-- تبويب 3: سجل الحركة -->
+      <!-- تبويب 3: سجل الحركة (مع التعديل والتحديد المتعدد) -->
       <section id="tab-log" class="tab-section hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 class="text-2xl font-bold text-[#1E3A5F]">📋 سجل حركة النقل الكامل</h2>
-          <button onclick="loadLog()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="bulkMarkPaid()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">✅ تعليم المحدد Paid</button>
+            <button onclick="bulkDeleteLog()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🗑️ حذف المحدد</button>
+            <button onclick="loadLog()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+          </div>
         </div>
+        <div id="log-selection-bar" class="hidden mb-3 bg-blue-50 border border-blue-200 text-blue-900 px-4 py-2 rounded-xl text-sm font-bold"></div>
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
             <thead>
               <tr class="bg-[#1E3A5F] text-white">
+                <th class="p-3"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
                 <th class="p-3">م</th>
                 <th class="p-3">التاريخ</th>
                 <th class="p-3">خط السير</th>
@@ -188,9 +196,9 @@
         </div>
       </section>
 
-      <!-- تبويب 4: التقرير الشهري والسداد الجزئي (FIFO) -->
+      <!-- تبويب 4: التقرير الشهري والسداد الجزئي (FIFO) مع التحديد -->
       <section id="tab-monthly" class="tab-section hidden">
-        <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">💳 التقرير الشهري والسداد الجزئي وإصدار الإيصال</h2>
+        <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">💳 التقرير الشهري والسداد وإصدار الإيصال</h2>
         <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 mb-4 flex flex-wrap items-end gap-3">
           <div>
             <label class="block text-xs font-bold mb-1">السنة</label>
@@ -208,10 +216,12 @@
           <button onclick="exportMonthlyExcel()" class="bg-teal-600 text-white px-4 py-2 rounded-xl font-bold text-sm">📥 تصدير Excel</button>
           <button onclick="openPaymentModal()" class="bg-purple-700 text-white px-5 py-2 rounded-xl font-bold text-sm">💵 سداد وإصدار إيصال</button>
         </div>
+        <div id="monthly-selection-bar" class="hidden mb-3 bg-purple-50 border border-purple-200 text-purple-900 px-4 py-2 rounded-xl text-sm font-bold"></div>
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
             <thead>
               <tr class="bg-[#1E3A5F] text-white">
+                <th class="p-3"><input type="checkbox" id="monthly-select-all" onchange="toggleSelectAll('monthly', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
                 <th class="p-3">م</th>
                 <th class="p-3">التاريخ</th>
                 <th class="p-3">خط السير</th>
@@ -226,7 +236,86 @@
         </div>
       </section>
 
-      <!-- تبويب 5: الإعدادات -->
+      <!-- تبويب 5: التقرير السنوي والتحليل الديناميكي -->
+      <section id="tab-annual" class="tab-section hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">📅 التقرير السنوي وتحليل شركات الشحن</h2>
+          <button onclick="exportAnnualExcel()" class="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-bold">📥 تصدير التحليل Excel</button>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 flex flex-wrap items-end gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">السنة</label>
+            <input id="a-year" type="number" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-center" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">الشهر</label>
+            <select id="a-month" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="all">كل الشهور (سنوي كامل)</option>
+              <option value="1">يناير (1)</option><option value="2">فبراير (2)</option>
+              <option value="3">مارس (3)</option><option value="4">أبريل (4)</option>
+              <option value="5">مايو (5)</option><option value="6">يونيو (6)</option>
+              <option value="7">يوليو (7)</option><option value="8">أغسطس (8)</option>
+              <option value="9">سبتمبر (9)</option><option value="10">أكتوبر (10)</option>
+              <option value="11">نوفمبر (11)</option><option value="12">ديسمبر (12)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">شركة الشحن</label>
+            <select id="a-comp" class="px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+          </div>
+          <button onclick="loadAnnualReport()" class="bg-[#1E3A5F] text-white px-6 py-2 rounded-xl font-bold text-sm">🔍 عرض التحليل</button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">عدد النقلات</p>
+            <p id="a-kpi-count" class="text-xl font-bold text-[#1E3A5F] mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">إجمالي التكلفة</p>
+            <p id="a-kpi-cost" class="text-xl font-bold text-blue-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">إجمالي المسدد</p>
+            <p id="a-kpi-paid" class="text-xl font-bold text-teal-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs text-slate-500">المتبقي (دين)</p>
+            <p id="a-kpi-debt" class="text-xl font-bold text-red-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm col-span-2 lg:col-span-1">
+            <p class="text-xs text-slate-500">متوسط تكلفة النقلة</p>
+            <p id="a-kpi-avg" class="text-xl font-bold text-purple-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-[#1E3A5F] mb-3">📊 الرسم البياني لحجم التعامل (التكلفة مقابل المسدد)</h3>
+          <div class="h-72 relative">
+            <canvas id="annual-chart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <h3 class="font-bold text-[#1E3A5F] mb-3">تحليل الأداء حسب شركات الشحن</h3>
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-[#1E3A5F]">
+                <th class="p-3 border">شركة الشحن</th>
+                <th class="p-3 border">عدد النقلات</th>
+                <th class="p-3 border">إجمالي التكلفة</th>
+                <th class="p-3 border">المسدد</th>
+                <th class="p-3 border">المتبقي</th>
+                <th class="p-3 border">نسبة السداد</th>
+              </tr>
+            </thead>
+            <tbody id="annual-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- تبويب 6: الإعدادات -->
       <section id="tab-settings" class="tab-section hidden space-y-6">
         <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والمستخدمين</h2>
         
@@ -265,7 +354,56 @@
     </main>
   </div>
 
-  <!-- نافذة إدخال المبلغ المدفوع (سداد جزئي FIFO) -->
+  <!-- نافذة تعديل حركة -->
+  <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <h3 class="text-xl font-bold text-[#1E3A5F] mb-4">✏️ تعديل بيانات النقلة #<span id="e-id-label"></span></h3>
+      <input type="hidden" id="e-id" />
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">التاريخ</label>
+          <input id="e-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">المحافظة</label>
+          <select id="e-gov" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold mb-1">خط السير</label>
+          <input id="e-route" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">شركة الشحن</label>
+          <select id="e-comp" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">التكلفة (ج.م)</label>
+          <input id="e-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">السائق</label>
+          <input id="e-driver" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">حالة السداد</label>
+          <select id="e-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+            <option value="Unpaid (Credit)">Unpaid (Credit)</option>
+            <option value="Paid">Paid</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold mb-1">ملاحظات</label>
+          <input id="e-notes" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button onclick="saveTripEdit()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-xl font-bold">💾 حفظ التعديلات</button>
+        <button onclick="closeEditModal()" class="px-4 bg-slate-200 text-slate-800 py-2.5 rounded-xl font-bold">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إدخال المبلغ المدفوع (سداد جزئي FIFO / المحدد) -->
   <div id="pay-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
       <h3 class="text-xl font-bold text-[#1E3A5F] mb-2">💵 إدخال المبلغ المسدد الآن</h3>
@@ -288,24 +426,24 @@
   </div>
 
   <script>
-    // =========================================================
-    // بيانات الربط مع مشروع Supabase الخاص بك
-    // =========================================================
     const SUPABASE_URL = "https://cnsjyrslvejazofnhtwu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_LE5RszsDku8JcvOUTxkGmA_HTaBQot2";
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let currentUser = null;
     let govMap = {};
+    let allLogTrips = [];
+    let allMonthlyTrips = [];
     let currentUnpaidTrips = [];
+    let annualChartInstance = null;
+    let lastAnnualRows = [];
 
-    // تهيئة التواريخ
     const today = new Date();
     document.getElementById("f-date").value = today.toISOString().split("T")[0];
     document.getElementById("m-year").value = today.getFullYear();
     document.getElementById("m-month").value = today.getMonth() + 1;
+    document.getElementById("a-year").value = today.getFullYear();
 
-    // تسجيل الدخول
     async function handleLogin() {
       const username = document.getElementById("login-user").value.trim();
       const password = document.getElementById("login-pass").value.trim();
@@ -313,11 +451,7 @@
       errEl.classList.add("hidden");
 
       const { data, error } = await db
-        .from("users")
-        .select("*")
-        .eq("username", username)
-        .eq("password", password)
-        .single();
+        .from("users").select("*").eq("username", username).eq("password", password).single();
 
       if (error || !data) {
         errEl.textContent = "اسم المستخدم أو كلمة المرور غير صحيحة";
@@ -332,7 +466,6 @@
       document.getElementById("user-badge").textContent = `${data.username} (${roleLabel})`;
       document.getElementById("top-user-info").textContent = `مرحباً، ${data.username} — الصلاحية: ${roleLabel}`;
 
-      // إخفاء صفحات الأدمن عن المستخدم العادي
       document.querySelectorAll(".admin-only").forEach(el => {
         el.classList.toggle("hidden", data.role !== "admin");
       });
@@ -361,6 +494,7 @@
       if (name === "dashboard") loadDashboard();
       if (name === "log") loadLog();
       if (name === "monthly") loadMonthly();
+      if (name === "annual") loadAnnualReport();
       if (name === "settings") loadUsersList();
     }
 
@@ -370,20 +504,29 @@
 
       govMap = {};
       const fGov = document.getElementById("f-gov");
+      const eGov = document.getElementById("e-gov");
       fGov.innerHTML = "";
+      eGov.innerHTML = "";
       (govs || []).forEach(g => {
         govMap[g.name] = g.price;
         fGov.innerHTML += `<option value="${g.name}">${g.name}</option>`;
+        eGov.innerHTML += `<option value="${g.name}">${g.name}</option>`;
       });
       onGovChange();
 
       const fComp = document.getElementById("f-comp");
       const mComp = document.getElementById("m-comp");
+      const eComp = document.getElementById("e-comp");
+      const aComp = document.getElementById("a-comp");
       fComp.innerHTML = "";
       mComp.innerHTML = "";
+      eComp.innerHTML = "";
+      aComp.innerHTML = `<option value="all">جميع الشركات</option>`;
       (comps || []).forEach(c => {
         fComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         mComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+        eComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+        aComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
       });
     }
 
@@ -456,16 +599,22 @@
       });
     }
 
+    // =========================================================
+    // سجل الحركة + التحديد المتعدد + التعديل
+    // =========================================================
     async function loadLog() {
       const { data: trips } = await db.from("trips").select("*").order("id", { ascending: false });
+      allLogTrips = trips || [];
+      document.getElementById("log-select-all").checked = false;
       const tbody = document.getElementById("log-table-body");
       tbody.innerHTML = "";
-      (trips || []).forEach(t => {
+      allLogTrips.forEach(t => {
         const badge = t.status === "Paid"
           ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">Paid</span>`
           : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${t.status}</span>`;
         tbody.innerHTML += `
           <tr class="border-b hover:bg-slate-50">
+            <td class="p-2"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" /></td>
             <td class="p-2">${t.id}</td>
             <td class="p-2">${t.trip_date}</td>
             <td class="p-2 text-right">${t.route}</td>
@@ -474,9 +623,89 @@
             <td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
             <td class="p-2">${t.driver || ""}</td>
             <td class="p-2">${badge}</td>
-            <td class="p-2"><button onclick="deleteTrip(${t.id})" class="text-red-600 font-bold text-xs">حذف</button></td>
+            <td class="p-2 whitespace-nowrap space-x-2 space-x-reverse">
+              <button onclick="openEditModal(${t.id})" class="text-blue-600 hover:underline font-bold text-xs">تعديل</button>
+              <button onclick="deleteTrip(${t.id})" class="text-red-600 hover:underline font-bold text-xs">حذف</button>
+            </td>
           </tr>`;
       });
+      updateSelectionBar('log');
+    }
+
+    function toggleSelectAll(type, checked) {
+      document.querySelectorAll(`.${type}-cb`).forEach(cb => cb.checked = checked);
+      updateSelectionBar(type);
+    }
+
+    function updateSelectionBar(type) {
+      const checked = Array.from(document.querySelectorAll(`.${type}-cb:checked`));
+      const bar = document.getElementById(`${type}-selection-bar`);
+      if (checked.length === 0) {
+        bar.classList.add("hidden");
+        return;
+      }
+      const sum = checked.reduce((s, cb) => s + Number(cb.dataset.cost || 0), 0);
+      bar.textContent = `تم تحديد ${checked.length} نقلة — إجمالي التكلفة المحددة: ${sum.toLocaleString()} ج.م`;
+      bar.classList.remove("hidden");
+    }
+
+    async function bulkDeleteLog() {
+      const ids = Array.from(document.querySelectorAll(".log-cb:checked")).map(cb => Number(cb.value));
+      if (ids.length === 0) return alert("يرجى تحديد نقلة واحدة على الأقل");
+      if (!confirm(`هل تريد حذف ${ids.length} نقلة محددة نهائياً؟`)) return;
+      await db.from("trips").delete().in("id", ids);
+      loadLog();
+    }
+
+    async function bulkMarkPaid() {
+      const ids = Array.from(document.querySelectorAll(".log-cb:checked")).map(cb => Number(cb.value));
+      if (ids.length === 0) return alert("يرجى تحديد نقلة واحدة على الأقل");
+      await db.from("trips").update({ status: "Paid" }).in("id", ids);
+      loadLog();
+      alert(`✅ تم تحويل ${ids.length} نقلة إلى Paid`);
+    }
+
+    function openEditModal(id) {
+      const t = allLogTrips.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById("e-id").value = t.id;
+      document.getElementById("e-id-label").textContent = t.id;
+      document.getElementById("e-date").value = t.trip_date;
+      document.getElementById("e-gov").value = t.governorate;
+      document.getElementById("e-route").value = t.route;
+      document.getElementById("e-comp").value = t.company;
+      document.getElementById("e-cost").value = t.cost;
+      document.getElementById("e-driver").value = t.driver || "";
+      document.getElementById("e-status").value = t.status;
+      document.getElementById("e-notes").value = t.notes || "";
+      document.getElementById("edit-modal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-modal").classList.add("hidden");
+    }
+
+    async function saveTripEdit() {
+      const id = Number(document.getElementById("e-id").value);
+      const trip_date = document.getElementById("e-date").value;
+      const [year, month] = trip_date.split("-").map(Number);
+      const updated = {
+        trip_date,
+        governorate: document.getElementById("e-gov").value,
+        route: document.getElementById("e-route").value.trim(),
+        company: document.getElementById("e-comp").value,
+        cost: parseFloat(document.getElementById("e-cost").value || 0),
+        driver: document.getElementById("e-driver").value.trim(),
+        status: document.getElementById("e-status").value,
+        notes: document.getElementById("e-notes").value.trim(),
+        year,
+        month
+      };
+      const { error } = await db.from("trips").update(updated).eq("id", id);
+      if (error) return alert("خطأ في التعديل: " + error.message);
+      closeEditModal();
+      loadLog();
+      alert("✅ تم تعديل بيانات النقلة بنجاح");
     }
 
     async function deleteTrip(id) {
@@ -485,28 +714,29 @@
       loadLog();
     }
 
+    // =========================================================
+    // التقرير الشهري + التحديد المتعدد + السداد
+    // =========================================================
     async function loadMonthly() {
       const y = Number(document.getElementById("m-year").value);
       const m = Number(document.getElementById("m-month").value);
       const comp = document.getElementById("m-comp").value;
 
       const { data: trips } = await db
-        .from("trips")
-        .select("*")
-        .eq("year", y)
-        .eq("month", m)
-        .eq("company", comp)
-        .order("trip_date", { ascending: true })
-        .order("id", { ascending: true });
+        .from("trips").select("*").eq("year", y).eq("month", m).eq("company", comp)
+        .order("trip_date", { ascending: true }).order("id", { ascending: true });
 
+      allMonthlyTrips = trips || [];
+      document.getElementById("monthly-select-all").checked = false;
       const tbody = document.getElementById("monthly-table-body");
       tbody.innerHTML = "";
-      (trips || []).forEach(t => {
+      allMonthlyTrips.forEach(t => {
         const badge = t.status === "Paid"
           ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">Paid</span>`
           : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${t.status}</span>`;
         tbody.innerHTML += `
-          <tr class="border-b">
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td>
             <td class="p-3">${t.id}</td>
             <td class="p-3">${t.trip_date}</td>
             <td class="p-3 text-right">${t.route}</td>
@@ -516,31 +746,24 @@
             <td class="p-3">${badge}</td>
           </tr>`;
       });
+      updateSelectionBar('monthly');
     }
 
     async function openPaymentModal() {
-      const y = Number(document.getElementById("m-year").value);
-      const m = Number(document.getElementById("m-month").value);
-      const comp = document.getElementById("m-comp").value;
+      const selectedIds = Array.from(document.querySelectorAll(".monthly-cb:checked")).map(cb => Number(cb.value));
 
-      const { data } = await db
-        .from("trips")
-        .select("*")
-        .eq("year", y)
-        .eq("month", m)
-        .eq("company", comp)
-        .neq("status", "Paid")
-        .order("trip_date", { ascending: true })
-        .order("id", { ascending: true });
-
-      currentUnpaidTrips = data || [];
-      if (currentUnpaidTrips.length === 0) {
-        return alert("لا توجد نقلات غير مدفوعة لهذه الشركة في هذا الشهر");
+      if (selectedIds.length > 0) {
+        currentUnpaidTrips = allMonthlyTrips.filter(t => selectedIds.includes(t.id) && t.status !== "Paid");
+        if (currentUnpaidTrips.length === 0) return alert("النقلات المحددة مدفوعة بالفعل");
+      } else {
+        currentUnpaidTrips = allMonthlyTrips.filter(t => t.status !== "Paid");
+        if (currentUnpaidTrips.length === 0) return alert("لا توجد نقلات غير مدفوعة لهذه الشركة في هذا الشهر");
       }
 
       const totalUnpaid = currentUnpaidTrips.reduce((s, t) => s + Number(t.cost), 0);
+      const label = selectedIds.length > 0 ? "النقلات المحددة" : "إجمالي غير المدفوع";
       document.getElementById("pay-modal-info").textContent =
-        `إجمالي المتبقي (${currentUnpaidTrips.length} نقلة): ${totalUnpaid.toLocaleString()} ج.م`;
+        `${label} (${currentUnpaidTrips.length} نقلة): ${totalUnpaid.toLocaleString()} ج.م`;
       document.getElementById("pay-amount").value = totalUnpaid;
       document.getElementById("pay-modal").classList.remove("hidden");
     }
@@ -577,12 +800,7 @@
       }]).select().single();
 
       const { data: remTrips } = await db
-        .from("trips")
-        .select("cost")
-        .eq("year", y)
-        .eq("month", m)
-        .eq("company", comp)
-        .neq("status", "Paid");
+        .from("trips").select("cost").eq("year", y).eq("month", m).eq("company", comp).neq("status", "Paid");
 
       const remainingDebt = (remTrips || []).reduce((s, t) => s + Number(t.cost), 0);
 
@@ -642,6 +860,116 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`);
       XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
+    }
+
+    // =========================================================
+    // التقرير السنوي والتحليل الديناميكي
+    // =========================================================
+    async function loadAnnualReport() {
+      const y = Number(document.getElementById("a-year").value);
+      const m = document.getElementById("a-month").value;
+      const comp = document.getElementById("a-comp").value;
+
+      let tQuery = db.from("trips").select("*").eq("year", y);
+      let pQuery = db.from("payments").select("*").eq("year", y);
+      if (m !== "all") {
+        tQuery = tQuery.eq("month", Number(m));
+        pQuery = pQuery.eq("month", Number(m));
+      }
+      if (comp !== "all") {
+        tQuery = tQuery.eq("company", comp);
+        pQuery = pQuery.eq("company", comp);
+      }
+
+      const [{ data: trips }, { data: payments }] = await Promise.all([tQuery, pQuery]);
+      const tList = trips || [];
+      const pList = payments || [];
+
+      const totalCount = tList.length;
+      const totalCost = tList.reduce((s, t) => s + Number(t.cost), 0);
+      const totalPaid = pList.reduce((s, p) => s + Number(p.amount), 0);
+      const totalDebt = totalCost - totalPaid;
+      const avgCost = totalCount > 0 ? totalCost / totalCount : 0;
+
+      document.getElementById("a-kpi-count").textContent = totalCount;
+      document.getElementById("a-kpi-cost").textContent = totalCost.toLocaleString() + " ج.م";
+      document.getElementById("a-kpi-paid").textContent = totalPaid.toLocaleString() + " ج.م";
+      document.getElementById("a-kpi-debt").textContent = totalDebt.toLocaleString() + " ج.م";
+      document.getElementById("a-kpi-avg").textContent = Math.round(avgCost).toLocaleString() + " ج.م";
+
+      // تحليل الشركات
+      const compStats = {};
+      tList.forEach(t => {
+        if (!compStats[t.company]) compStats[t.company] = { cnt: 0, cost: 0, paid: 0 };
+        compStats[t.company].cnt++;
+        compStats[t.company].cost += Number(t.cost);
+      });
+      pList.forEach(p => {
+        if (!compStats[p.company]) compStats[p.company] = { cnt: 0, cost: 0, paid: 0 };
+        compStats[p.company].paid += Number(p.amount);
+      });
+
+      const tbody = document.getElementById("annual-table-body");
+      tbody.innerHTML = "";
+      lastAnnualRows = [];
+      Object.entries(compStats).forEach(([cName, s]) => {
+        const debt = s.cost - s.paid;
+        const pct = s.cost > 0 ? Math.min(100, Math.round((s.paid / s.cost) * 100)) : 0;
+        lastAnnualRows.push({ الشركة: cName, عدد_النقلات: s.cnt, التكلفة: s.cost, المسدد: s.paid, المتبقي: debt, نسبة_السداد: pct + "%" });
+        tbody.innerHTML += `
+          <tr>
+            <td class="p-3 border font-bold">${cName}</td>
+            <td class="p-3 border">${s.cnt}</td>
+            <td class="p-3 border">${s.cost.toLocaleString()}</td>
+            <td class="p-3 border text-teal-700 font-bold">${s.paid.toLocaleString()}</td>
+            <td class="p-3 border text-red-600 font-bold">${debt.toLocaleString()}</td>
+            <td class="p-3 border">
+              <div class="flex items-center justify-center gap-2">
+                <div class="w-20 bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                  <div class="bg-teal-600 h-2.5" style="width:${pct}%"></div>
+                </div>
+                <span class="text-xs font-bold">${pct}%</span>
+              </div>
+            </td>
+          </tr>`;
+      });
+
+      // رسم بياني شهري (أو حسب الشركات عند اختيار شهر محدد)
+      const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+      let labels = [], costSeries = [], paidSeries = [];
+      if (m === "all") {
+        labels = monthNames;
+        costSeries = new Array(12).fill(0);
+        paidSeries = new Array(12).fill(0);
+        tList.forEach(t => { if (t.month >= 1 && t.month <= 12) costSeries[t.month - 1] += Number(t.cost); });
+        pList.forEach(p => { if (p.month >= 1 && p.month <= 12) paidSeries[p.month - 1] += Number(p.amount); });
+      } else {
+        labels = Object.keys(compStats);
+        costSeries = labels.map(k => compStats[k].cost);
+        paidSeries = labels.map(k => compStats[k].paid);
+      }
+
+      if (annualChartInstance) annualChartInstance.destroy();
+      const ctx = document.getElementById("annual-chart").getContext("2d");
+      annualChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "إجمالي التكلفة", data: costSeries, backgroundColor: "#1E3A5F", borderRadius: 6 },
+            { label: "المسدد", data: paidSeries, backgroundColor: "#0D9488", borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    function exportAnnualExcel() {
+      const y = document.getElementById("a-year").value;
+      const ws = XLSX.utils.json_to_sheet(lastAnnualRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, `تحليل-${y}`);
+      XLSX.writeFile(wb, `annual_analysis_${y}.xlsx`);
     }
 
     // الإعدادات
