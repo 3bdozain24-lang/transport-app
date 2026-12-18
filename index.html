@@ -37,7 +37,7 @@
       <div class="space-y-4">
         <div>
           <label class="block text-sm font-semibold mb-1">اسم المستخدم</label>
-          <input id="login-user" type="text" placeholder="owner أو admin أو user" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-center" />
+          <input id="login-user" type="text" placeholder="Zain أو admin أو user" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 text-center" />
         </div>
         <div>
           <label class="block text-sm font-semibold mb-1">كلمة المرور</label>
@@ -650,19 +650,16 @@
       document.getElementById("user-badge").textContent = `${user.username} (${roleLabel})`;
       document.getElementById("top-user-info").textContent = `مرحباً، ${user.username} — الصلاحية: ${roleLabel}`;
 
-      // إظهار أزرار المستخدم العادي فقط لليوسر
       document.querySelectorAll(".user-only").forEach(el => {
         el.classList.toggle("hidden", user.role !== "user");
       });
 
-      // إظهار أزرار الأدمن والأونر حسب الصلاحيات
       const permMap = ["requests", "register", "dashboard", "log", "monthly", "annual", "settings"];
       permMap.forEach(key => {
         const btn = document.getElementById(`nav-${key}`);
         if (btn) btn.classList.toggle("hidden", !hasPerm(key));
       });
 
-      // قسم إدارة المستخدمين يظهر فقط للأونر
       document.getElementById("owner-users-panel").classList.toggle("hidden", user.role !== "owner");
 
       requestNotificationPermission();
@@ -753,9 +750,9 @@
         lastPendingCount = count;
       } else if (currentUser.role === "user") {
         const { data } = await db.from("trips")
-          .select("id,route,driver,company")
+          .select("id,route,driver,company,request_status,reject_reason")
           .eq("requested_by", currentUser.username)
-          .eq("request_status", "confirmed")
+          .in("request_status", ["confirmed", "rejected"])
           .eq("notified_user", false);
 
         const list = data || [];
@@ -764,9 +761,15 @@
         badge.classList.toggle("hidden", list.length === 0);
 
         for (const t of list) {
-          const msg = `تم تأكيد النقلة #${t.id} (${t.route}) — شركة: ${t.company} / سائق: ${t.driver}`;
-          showToast(`✅ ${msg}`, "bg-teal-700");
-          sendSystemNotification("✅ تم تأكيد النقلة", msg);
+          if (t.request_status === "rejected") {
+            const msg = `تم رفض النقلة #${t.id} (${t.route}) — السبب: ${t.reject_reason || "غير محدد"}`;
+            showToast(`❌ ${msg}`, "bg-red-600");
+            sendSystemNotification("❌ تم رفض طلب النقل", msg);
+          } else {
+            const msg = `تم تأكيد النقلة #${t.id} (${t.route}) — شركة: ${t.company} / سائق: ${t.driver}`;
+            showToast(`✅ ${msg}`, "bg-teal-700");
+            sendSystemNotification("✅ تم تأكيد النقلة", msg);
+          }
           await db.from("trips").update({ notified_user: true }).eq("id", t.id);
         }
       }
@@ -845,7 +848,9 @@
       (data || []).forEach(t => {
         const reqBadge = t.request_status === "pending"
           ? `<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-lg text-xs font-bold">⏳ قيد مراجعة الأدمن</span>`
-          : `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">✅ تم تأكيد النقلة</span>`;
+          : t.request_status === "rejected"
+            ? `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">❌ مرفوضة${t.reject_reason ? " — " + t.reject_reason : ""}</span>`
+            : `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">✅ تم تأكيد النقلة</span>`;
         tbody.innerHTML += `
           <tr class="border-b hover:bg-slate-50">
             <td class="p-3">${t.id}</td>
@@ -881,9 +886,14 @@
           <p class="text-sm"><b>التاريخ:</b> ${t.trip_date} | <b>المحافظة:</b> ${t.governorate}</p>
           <p class="text-sm"><b>خط السير:</b> ${t.route}</p>
           ${t.notes ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg"><b>ملاحظات:</b> ${t.notes}</p>` : ""}
-          <button onclick="openConfirmReqModal(${t.id})" class="mt-2 w-full bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-xl font-bold text-sm">
-            📝 استكمال البيانات وتأكيد النقلة
-          </button>
+          <div class="flex gap-2 mt-2">
+            <button onclick="openConfirmReqModal(${t.id})" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-xl font-bold text-sm">
+              📝 تأكيد النقلة
+            </button>
+            <button onclick="rejectAdminRequest(${t.id})" class="px-4 bg-red-600 hover:bg-red-700 text-white py-2 rounded-xl font-bold text-sm">
+              ❌ رفض
+            </button>
+          </div>
         </div>
       `).join("");
     }
@@ -921,6 +931,23 @@
       await loadAdminRequests();
       await checkNotifications();
       showToast(`✅ تم تأكيد الطلب #${id} وإرسال إشعار للمستخدم`, "bg-teal-700");
+    }
+
+    async function rejectAdminRequest(id) {
+      const reason = prompt("اكتب سبب رفض النقلة (سيظهر للمستخدم):");
+      if (reason === null) return;
+
+      const { error } = await db.from("trips").update({
+        request_status: "rejected",
+        reject_reason: reason.trim() || "لم يُذكر سبب",
+        notified_user: false
+      }).eq("id", id);
+
+      if (error) return alert("خطأ أثناء الرفض: " + error.message);
+
+      await loadAdminRequests();
+      await checkNotifications();
+      showToast(`❌ تم رفض الطلب #${id} وإرسال إشعار للمستخدم`, "bg-red-600");
     }
 
     async function saveTrip() {
@@ -1023,7 +1050,7 @@
     }
 
     async function loadDashboard() {
-      const { data: trips } = await db.from("trips").select("*").neq("request_status", "pending");
+      const { data: trips } = await db.from("trips").select("*").eq("request_status", "confirmed");
       const { data: payments } = await db.from("payments").select("*");
       const totalCount = (trips || []).length;
       const totalCost = (trips || []).reduce((s, t) => s + Number(t.cost), 0);
@@ -1050,7 +1077,7 @@
     }
 
     async function loadLog() {
-      const { data: trips } = await db.from("trips").select("*").neq("request_status", "pending").order("id", { ascending: false });
+      const { data: trips } = await db.from("trips").select("*").eq("request_status", "confirmed").order("id", { ascending: false });
       allLogTrips = trips || [];
       document.getElementById("log-select-all").checked = false;
       const tbody = document.getElementById("log-table-body");
@@ -1130,7 +1157,7 @@
       const y = Number(document.getElementById("m-year").value);
       const m = Number(document.getElementById("m-month").value);
       const comp = document.getElementById("m-comp").value;
-      const { data: trips } = await db.from("trips").select("*").eq("year", y).eq("month", m).eq("company", comp).neq("request_status", "pending").order("trip_date").order("id");
+      const { data: trips } = await db.from("trips").select("*").eq("year", y).eq("month", m).eq("company", comp).eq("request_status", "confirmed").order("trip_date").order("id");
       allMonthlyTrips = trips || [];
       document.getElementById("monthly-select-all").checked = false;
       const tbody = document.getElementById("monthly-table-body"); tbody.innerHTML = "";
@@ -1170,7 +1197,7 @@
       }
       const pay_date = getLocalToday();
       const { data: insertedPay } = await db.from("payments").insert([{ pay_date, company: comp, amount: payAmount, year: y, month: m, method, notes: `سداد ${paidTrips.length} نقلة (${m}/${y})` }]).select().single();
-      const { data: remTrips } = await db.from("trips").select("cost").eq("year", y).eq("month", m).eq("company", comp).neq("status", "Paid").neq("request_status", "pending");
+      const { data: remTrips } = await db.from("trips").select("cost").eq("year", y).eq("month", m).eq("company", comp).neq("status", "Paid").eq("request_status", "confirmed");
       const remainingDebt = (remTrips || []).reduce((s, t) => s + Number(t.cost), 0);
       closePayModal(); await loadMonthly();
       openReceiptWindow(insertedPay.id, pay_date, comp, payAmount, y, m, method, paidTrips, leftover, remainingDebt);
@@ -1185,7 +1212,7 @@
 
     async function exportMonthlyExcel() {
       const y = Number(document.getElementById("m-year").value), m = Number(document.getElementById("m-month").value), comp = document.getElementById("m-comp").value;
-      const { data } = await db.from("trips").select("id,trip_date,route,governorate,company,cost,driver,notes,status").eq("year", y).eq("month", m).eq("company", comp).neq("request_status", "pending");
+      const { data } = await db.from("trips").select("id,trip_date,route,governorate,company,cost,driver,notes,status").eq("year", y).eq("month", m).eq("company", comp).eq("request_status", "confirmed");
       const ws = XLSX.utils.json_to_sheet((data || []).map(r => ({ ...r, status: formatStatus(r.status) })));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`);
       XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
@@ -1193,7 +1220,7 @@
 
     async function loadAnnualReport() {
       const y = Number(document.getElementById("a-year").value), m = document.getElementById("a-month").value, comp = document.getElementById("a-comp").value;
-      let tQuery = db.from("trips").select("*").eq("year", y).neq("request_status", "pending");
+      let tQuery = db.from("trips").select("*").eq("year", y).eq("request_status", "confirmed");
       let pQuery = db.from("payments").select("*").eq("year", y);
       if (m !== "all") { tQuery = tQuery.eq("month", Number(m)); pQuery = pQuery.eq("month", Number(m)); }
       if (comp !== "all") { tQuery = tQuery.eq("company", comp); pQuery = pQuery.eq("company", comp); }
