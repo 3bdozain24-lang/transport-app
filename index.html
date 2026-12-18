@@ -21,6 +21,9 @@
 </head>
 <body class="text-slate-800">
 
+  <!-- تنبيه عائم للإشعارات الفورية -->
+  <div id="toast-box" class="fixed top-4 left-4 z-50 space-y-2 max-w-sm no-print"></div>
+
   <!-- ========================================================= -->
   <!-- 1. شاشة تسجيل الدخول -->
   <!-- ========================================================= -->
@@ -65,7 +68,19 @@
           </button>
         </div>
         <nav class="flex md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0">
-          <button onclick="showTab('register')" id="nav-register" class="nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap bg-teal-600">📝 تسجيل نقلة</button>
+          <!-- للمستخدم العادي -->
+          <button onclick="showTab('user-request')" id="nav-user-request" class="user-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📩 طلب نقلة جديدة</button>
+          <button onclick="showTab('user-history')" id="nav-user-history" class="user-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
+            <span>📦 طلباتي</span>
+            <span id="user-notif-badge" class="hidden bg-green-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+
+          <!-- للمدير -->
+          <button onclick="showTab('requests')" id="nav-requests" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
+            <span>🔔 طلبات النقل</span>
+            <span id="admin-notif-badge" class="hidden bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button onclick="showTab('register')" id="nav-register" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📝 تسجيل نقلة</button>
           <button onclick="showTab('dashboard')" id="nav-dashboard" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📊 الإحصائيات</button>
           <button onclick="showTab('log')" id="nav-log" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📋 سجل الحركة</button>
           <button onclick="showTab('monthly')" id="nav-monthly" class="admin-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">💳 التقرير والسداد</button>
@@ -91,14 +106,74 @@
         </button>
       </div>
 
-      <!-- تبويب 1: تسجيل نقلة جديدة + استيراد Excel -->
-      <section id="tab-register" class="tab-section">
+      <!-- تبويب المستخدم 1: طلب نقلة جديدة -->
+      <section id="tab-user-request" class="tab-section hidden">
+        <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📩 طلب نقلة جديدة</h2>
+        <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl">
+          <p class="text-sm text-slate-500 mb-4">أدخل خط السير والملاحظات، وسيصل إشعار فوري للأدمن لتحديد شركة الشحن والسعر واسم السائق.</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-semibold mb-1">التاريخ (قابل للتعديل)</label>
+              <input id="u-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">المحافظة</label>
+              <select id="u-gov" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">خط السير *</label>
+              <input id="u-route" type="text" placeholder="مثال: من المصنع إلى السادات ثم الزمالك" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">ملاحظات</label>
+              <textarea id="u-notes" rows="3" placeholder="أي تفاصيل إضافية عن الحمولة أو موعد الوصول..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+            </div>
+          </div>
+          <button onclick="submitUserRequest()" class="mt-6 w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition">🚀 إرسال الطلب للأدمن</button>
+        </div>
+      </section>
+
+      <!-- تبويب المستخدم 2: متابعة طلباتي -->
+      <section id="tab-user-history" class="tab-section hidden">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">📦 طلباتي وحالتها</h2>
+          <button onclick="loadUserHistory()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-[#1E3A5F] text-white">
+                <th class="p-3">م</th>
+                <th class="p-3">التاريخ</th>
+                <th class="p-3">خط السير</th>
+                <th class="p-3">المحافظة</th>
+                <th class="p-3">شركة الشحن</th>
+                <th class="p-3">السائق</th>
+                <th class="p-3">حالة الطلب</th>
+              </tr>
+            </thead>
+            <tbody id="user-history-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- تبويب الأدمن: طلبات النقل الواردة -->
+      <section id="tab-requests" class="tab-section hidden">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">🔔 طلبات النقل الواردة من المستخدمين</h2>
+          <button onclick="loadAdminRequests()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+        </div>
+        <div id="requests-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- تبويب 1: تسجيل نقلة جديدة (للأدمن) + استيراد Excel -->
+      <section id="tab-register" class="tab-section hidden">
         <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📝 تسجيل نقلة جديدة (حساب آجل)</h2>
         <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-sm font-semibold mb-1">التاريخ (تلقائي حسب الجهاز)</label>
-              <input id="f-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-100 cursor-not-allowed" />
+              <label class="block text-sm font-semibold mb-1">التاريخ (افتراضي لليوم وقابل للتعديل)</label>
+              <input id="f-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
             </div>
             <div>
               <label class="block text-sm font-semibold mb-1">المحافظة</label>
@@ -363,7 +438,7 @@
             <input id="s-user-name" type="text" placeholder="Username" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
             <input id="s-user-pass" type="text" placeholder="Password" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
             <select id="s-user-role" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-              <option value="user">user (تسجيل فقط)</option>
+              <option value="user">user (طلب نقلات فقط)</option>
               <option value="admin">admin (صلاحيات كاملة)</option>
             </select>
             <button onclick="saveUser()" class="bg-[#1E3A5F] text-white px-5 py-2 rounded-xl font-bold">حفظ</button>
@@ -373,6 +448,33 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- نافذة اعتماد وتأكيد طلب نقلة (للأدمن) -->
+  <div id="confirm-req-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+      <h3 class="text-xl font-bold text-[#1E3A5F] mb-2">✅ اعتماد وتأكيد طلب النقل #<span id="cr-id-label"></span></h3>
+      <p id="cr-route-info" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl mb-4"></p>
+      <input type="hidden" id="cr-id" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-sm font-semibold mb-1">شركة الشحن</label>
+          <select id="cr-comp" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1">تكلفة النقل (ج.م)</label>
+          <input id="cr-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-[#1E3A5F]" />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold mb-1">اسم السائق</label>
+          <input id="cr-driver" type="text" placeholder="اسم السائق" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button onclick="confirmAdminRequest()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-xl font-bold">تأكيد وإشعار المستخدم</button>
+        <button onclick="closeConfirmReqModal()" class="px-4 bg-slate-200 text-slate-800 py-2.5 rounded-xl font-bold">إلغاء</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة تعديل حركة -->
@@ -455,7 +557,6 @@
       return status === "Paid" ? "مدفوع" : "غير مدفوع (آجل)";
     }
 
-    // دالة للحصول على تاريخ اليوم حسب التوقيت المحلي للجهاز (YYYY-MM-DD)
     function getLocalToday() {
       const now = new Date();
       const year = now.getFullYear();
@@ -464,16 +565,28 @@
       return `${year}-${month}-${day}`;
     }
 
+    function showToast(msg, color = "bg-[#1E3A5F]") {
+      const box = document.getElementById("toast-box");
+      const el = document.createElement("div");
+      el.className = `${color} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-bold flex items-center justify-between gap-3`;
+      el.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white font-bold">✕</button>`;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 7000);
+    }
+
     let currentUser = null;
     let govMap = {};
     let allLogTrips = [];
     let allMonthlyTrips = [];
     let currentUnpaidTrips = [];
+    let pendingRequests = [];
     let annualChartInstance = null;
     let lastAnnualRows = [];
+    let notifTimer = null;
 
     const today = new Date();
     document.getElementById("f-date").value = getLocalToday();
+    document.getElementById("u-date").value = getLocalToday();
     document.getElementById("m-year").value = today.getFullYear();
     document.getElementById("m-month").value = today.getMonth() + 1;
     document.getElementById("a-year").value = today.getFullYear();
@@ -494,7 +607,7 @@
       }
 
       currentUser = data;
-      const roleLabel = data.role === "admin" ? "مدير النظام" : "تسجيل فقط";
+      const roleLabel = data.role === "admin" ? "مدير النظام" : "مستخدم (طلب نقلات)";
       document.getElementById("login-screen").classList.add("hidden");
       document.getElementById("app-screen").classList.remove("hidden");
       document.getElementById("user-badge").textContent = `${data.username} (${roleLabel})`;
@@ -503,13 +616,21 @@
       document.querySelectorAll(".admin-only").forEach(el => {
         el.classList.toggle("hidden", data.role !== "admin");
       });
+      document.querySelectorAll(".user-only").forEach(el => {
+        el.classList.toggle("hidden", data.role === "admin");
+      });
 
       await loadDropdowns();
-      showTab(data.role === "admin" ? "dashboard" : "register");
+      showTab(data.role === "admin" ? "dashboard" : "user-request");
+
+      if (notifTimer) clearInterval(notifTimer);
+      checkNotifications();
+      notifTimer = setInterval(checkNotifications, 10000);
     }
 
     function logout() {
       if (!confirm("هل تريد تسجيل الخروج من النظام؟")) return;
+      if (notifTimer) clearInterval(notifTimer);
       currentUser = null;
       document.getElementById("app-screen").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
@@ -525,12 +646,43 @@
       const btn = document.getElementById(`nav-${name}`);
       if (btn) btn.classList.add("bg-teal-600");
 
+      if (name === "user-request") document.getElementById("u-date").value = getLocalToday();
+      if (name === "user-history") loadUserHistory();
+      if (name === "requests") loadAdminRequests();
       if (name === "register") document.getElementById("f-date").value = getLocalToday();
       if (name === "dashboard") loadDashboard();
       if (name === "log") loadLog();
       if (name === "monthly") loadMonthly();
       if (name === "annual") loadAnnualReport();
       if (name === "settings") loadUsersList();
+    }
+
+    // فحص الإشعارات الفورية للأدمن والمستخدم
+    async function checkNotifications() {
+      if (!currentUser) return;
+      if (currentUser.role === "admin") {
+        const { data } = await db.from("trips").select("id").eq("request_status", "pending");
+        const count = (data || []).length;
+        const badge = document.getElementById("admin-notif-badge");
+        badge.textContent = count;
+        badge.classList.toggle("hidden", count === 0);
+      } else {
+        const { data } = await db.from("trips")
+          .select("id,route,driver,company")
+          .eq("requested_by", currentUser.username)
+          .eq("request_status", "confirmed")
+          .eq("notified_user", false);
+
+        const list = data || [];
+        const badge = document.getElementById("user-notif-badge");
+        badge.textContent = list.length;
+        badge.classList.toggle("hidden", list.length === 0);
+
+        for (const t of list) {
+          showToast(`✅ تم تأكيد النقلة رقم #${t.id} (${t.route}) — شركة: ${t.company} / سائق: ${t.driver}`, "bg-teal-700");
+          await db.from("trips").update({ notified_user: true }).eq("id", t.id);
+        }
+      }
     }
 
     async function loadDropdowns() {
@@ -540,12 +692,15 @@
       govMap = {};
       const fGov = document.getElementById("f-gov");
       const eGov = document.getElementById("e-gov");
+      const uGov = document.getElementById("u-gov");
       fGov.innerHTML = "";
       eGov.innerHTML = "";
+      uGov.innerHTML = "";
       (govs || []).forEach(g => {
         govMap[g.name] = g.price;
         fGov.innerHTML += `<option value="${g.name}">${g.name}</option>`;
         eGov.innerHTML += `<option value="${g.name}">${g.name}</option>`;
+        uGov.innerHTML += `<option value="${g.name}">${g.name}</option>`;
       });
       onGovChange();
 
@@ -553,14 +708,17 @@
       const mComp = document.getElementById("m-comp");
       const eComp = document.getElementById("e-comp");
       const aComp = document.getElementById("a-comp");
+      const crComp = document.getElementById("cr-comp");
       fComp.innerHTML = "";
       mComp.innerHTML = "";
       eComp.innerHTML = "";
+      crComp.innerHTML = "";
       aComp.innerHTML = `<option value="all">جميع الشركات</option>`;
       (comps || []).forEach(c => {
         fComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         mComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         eComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+        crComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         aComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
       });
     }
@@ -568,6 +726,129 @@
     function onGovChange() {
       const gov = document.getElementById("f-gov").value;
       document.getElementById("f-cost").value = govMap[gov] ?? 0;
+    }
+
+    // =========================================================
+    // طلبات النقل (المستخدم)
+    // =========================================================
+    async function submitUserRequest() {
+      const trip_date = document.getElementById("u-date").value || getLocalToday();
+      const governorate = document.getElementById("u-gov").value;
+      const route = document.getElementById("u-route").value.trim();
+      const notes = document.getElementById("u-notes").value.trim();
+
+      if (!route) return alert("يرجى كتابة خط السير");
+      const [year, month] = trip_date.split("-").map(Number);
+
+      const { error } = await db.from("trips").insert([{
+        trip_date, route, governorate, company: "قيد التحديد", cost: 0, driver: "", notes,
+        year, month, status: "Unpaid (Credit)",
+        requested_by: currentUser.username,
+        request_status: "pending",
+        notified_user: false
+      }]);
+
+      if (error) return alert("خطأ في إرسال الطلب: " + error.message);
+
+      document.getElementById("u-route").value = "";
+      document.getElementById("u-notes").value = "";
+      document.getElementById("u-date").value = getLocalToday();
+      showToast("🚀 تم إرسال طلب النقلة للأدمن بنجاح!", "bg-teal-600");
+    }
+
+    async function loadUserHistory() {
+      const { data } = await db.from("trips")
+        .select("*")
+        .eq("requested_by", currentUser.username)
+        .order("id", { ascending: false });
+
+      const tbody = document.getElementById("user-history-body");
+      tbody.innerHTML = "";
+      (data || []).forEach(t => {
+        const reqBadge = t.request_status === "pending"
+          ? `<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-lg text-xs font-bold">⏳ قيد مراجعة الأدمن</span>`
+          : `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">✅ تم تأكيد النقلة</span>`;
+        tbody.innerHTML += `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3">${t.id}</td>
+            <td class="p-3">${t.trip_date}</td>
+            <td class="p-3 text-right">${t.route}</td>
+            <td class="p-3">${t.governorate}</td>
+            <td class="p-3 font-semibold">${t.company}</td>
+            <td class="p-3">${t.driver || "-"}</td>
+            <td class="p-3">${reqBadge}</td>
+          </tr>`;
+      });
+      document.getElementById("user-notif-badge").classList.add("hidden");
+    }
+
+    // =========================================================
+    // مراجعة وتأكيد طلبات النقل (الأدمن)
+    // =========================================================
+    async function loadAdminRequests() {
+      const { data } = await db.from("trips")
+        .select("*")
+        .eq("request_status", "pending")
+        .order("id", { ascending: false });
+
+      pendingRequests = data || [];
+      const box = document.getElementById("requests-list");
+      if (!pendingRequests.length) {
+        box.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 font-bold">لا توجد طلبات نقل جديدة حالياً</div>`;
+        return;
+      }
+
+      box.innerHTML = pendingRequests.map(t => `
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-amber-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#1E3A5F]">طلب رقم #${t.id}</span>
+            <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg">من: ${t.requested_by || "user"}</span>
+          </div>
+          <p class="text-sm"><b>التاريخ:</b> ${t.trip_date} | <b>المحافظة:</b> ${t.governorate}</p>
+          <p class="text-sm"><b>خط السير:</b> ${t.route}</p>
+          ${t.notes ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg"><b>ملاحظات:</b> ${t.notes}</p>` : ""}
+          <button onclick="openConfirmReqModal(${t.id})" class="mt-2 w-full bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-xl font-bold text-sm">
+            📝 استكمال البيانات وتأكيد النقلة
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function openConfirmReqModal(id) {
+      const t = pendingRequests.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById("cr-id").value = t.id;
+      document.getElementById("cr-id-label").textContent = t.id;
+      document.getElementById("cr-route-info").textContent = `خط السير: ${t.route} — المحافظة: ${t.governorate} (${t.trip_date})`;
+      document.getElementById("cr-cost").value = govMap[t.governorate] ?? 0;
+      document.getElementById("cr-driver").value = "";
+      document.getElementById("confirm-req-modal").classList.remove("hidden");
+    }
+
+    function closeConfirmReqModal() {
+      document.getElementById("confirm-req-modal").classList.add("hidden");
+    }
+
+    async function confirmAdminRequest() {
+      const id = Number(document.getElementById("cr-id").value);
+      const company = document.getElementById("cr-comp").value;
+      const cost = parseFloat(document.getElementById("cr-cost").value || 0);
+      const driver = document.getElementById("cr-driver").value.trim();
+
+      if (!driver) return alert("يرجى إدخال اسم السائق");
+
+      const { error } = await db.from("trips").update({
+        company, cost, driver,
+        request_status: "confirmed",
+        notified_user: false
+      }).eq("id", id);
+
+      if (error) return alert("خطأ في التأكيد: " + error.message);
+
+      closeConfirmReqModal();
+      await loadAdminRequests();
+      await checkNotifications();
+      showToast(`✅ تم تأكيد الطلب #${id} وإرسال إشعار للمستخدم`, "bg-teal-700");
     }
 
     async function saveTrip() {
@@ -584,7 +865,10 @@
 
       const { error } = await db.from("trips").insert([{
         trip_date, route, governorate, company, cost, driver, notes,
-        year, month, status: "Unpaid (Credit)"
+        year, month, status: "Unpaid (Credit)",
+        requested_by: currentUser.username,
+        request_status: "confirmed",
+        notified_user: true
       }]);
 
       if (error) return alert("خطأ في الحفظ: " + error.message);
@@ -622,18 +906,11 @@
       if (!val) return getLocalToday();
       if (typeof val === "number") {
         const d = new Date(Math.round((val - 25569) * 86400 * 1000));
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, "0");
-        const day = String(d.getDate()).padStart(2, "0");
-        return `${year}-${month}-${day}`;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       }
-      const s = String(val).trim();
-      const parsed = new Date(s);
+      const parsed = new Date(String(val).trim());
       if (!isNaN(parsed)) {
-        const year = parsed.getFullYear();
-        const month = String(parsed.getMonth() + 1).padStart(2, "0");
-        const day = String(parsed.getDate()).padStart(2, "0");
-        return `${year}-${month}-${day}`;
+        return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
       }
       return getLocalToday();
     }
@@ -668,21 +945,19 @@
           const trip_date = normalizeExcelDate(r["التاريخ"] || r["trip_date"] || r["date"]);
           const [year, month] = trip_date.split("-").map(Number);
           const rawStatus = String(r["الحالة"] || r["status"] || "").trim();
-          const status = (rawStatus === "مدفوع" || rawStatus.toLowerCase() === "paid")
-            ? "Paid"
-            : "Unpaid (Credit)";
+          const status = (rawStatus === "مدفوع" || rawStatus.toLowerCase() === "paid") ? "Paid" : "Unpaid (Credit)";
 
           toInsert.push({
-            trip_date,
-            route,
+            trip_date, route,
             governorate: String(r["المحافظة"] || r["governorate"] || "").trim() || "غير محدد",
             company: String(r["شركة الشحن"] || r["الشركة"] || r["company"] || "").trim() || "غير محدد",
             cost: parseFloat(r["التكلفة"] || r["cost"] || 0) || 0,
             driver: String(r["السائق"] || r["driver"] || "").trim(),
             notes: String(r["ملاحظات"] || r["notes"] || "").trim(),
-            year,
-            month,
-            status
+            year, month, status,
+            requested_by: currentUser.username,
+            request_status: "confirmed",
+            notified_user: true
           });
         }
 
@@ -710,7 +985,7 @@
     }
 
     async function loadDashboard() {
-      const { data: trips } = await db.from("trips").select("*");
+      const { data: trips } = await db.from("trips").select("*").neq("request_status", "pending");
       const { data: payments } = await db.from("payments").select("*");
 
       const totalCount = (trips || []).length;
@@ -748,11 +1023,9 @@
       });
     }
 
-    // =========================================================
-    // سجل الحركة + التحديد المتعدد + التعديل
-    // =========================================================
+    // سجل الحركة
     async function loadLog() {
-      const { data: trips } = await db.from("trips").select("*").order("id", { ascending: false });
+      const { data: trips } = await db.from("trips").select("*").neq("request_status", "pending").order("id", { ascending: false });
       allLogTrips = trips || [];
       document.getElementById("log-select-all").checked = false;
       const tbody = document.getElementById("log-table-body");
@@ -847,8 +1120,7 @@
         driver: document.getElementById("e-driver").value.trim(),
         status: document.getElementById("e-status").value,
         notes: document.getElementById("e-notes").value.trim(),
-        year,
-        month
+        year, month
       };
       const { error } = await db.from("trips").update(updated).eq("id", id);
       if (error) return alert("خطأ في التعديل: " + error.message);
@@ -863,16 +1135,14 @@
       loadLog();
     }
 
-    // =========================================================
-    // التقرير الشهري + التحديد المتعدد + السداد
-    // =========================================================
+    // التقرير الشهري
     async function loadMonthly() {
       const y = Number(document.getElementById("m-year").value);
       const m = Number(document.getElementById("m-month").value);
       const comp = document.getElementById("m-comp").value;
 
       const { data: trips } = await db
-        .from("trips").select("*").eq("year", y).eq("month", m).eq("company", comp)
+        .from("trips").select("*").eq("year", y).eq("month", m).eq("company", comp).neq("request_status", "pending")
         .order("trip_date", { ascending: true }).order("id", { ascending: true });
 
       allMonthlyTrips = trips || [];
@@ -949,7 +1219,7 @@
       }]).select().single();
 
       const { data: remTrips } = await db
-        .from("trips").select("cost").eq("year", y).eq("month", m).eq("company", comp).neq("status", "Paid");
+        .from("trips").select("cost").eq("year", y).eq("month", m).eq("company", comp).neq("status", "Paid").neq("request_status", "pending");
 
       const remainingDebt = (remTrips || []).reduce((s, t) => s + Number(t.cost), 0);
 
@@ -1014,7 +1284,7 @@
       const m = Number(document.getElementById("m-month").value);
       const comp = document.getElementById("m-comp").value;
       const { data } = await db.from("trips").select("id,trip_date,route,governorate,company,cost,driver,notes,status")
-        .eq("year", y).eq("month", m).eq("company", comp);
+        .eq("year", y).eq("month", m).eq("company", comp).neq("request_status", "pending");
       const formatted = (data || []).map(r => ({ ...r, status: formatStatus(r.status) }));
       const ws = XLSX.utils.json_to_sheet(formatted);
       const wb = XLSX.utils.book_new();
@@ -1022,15 +1292,13 @@
       XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
     }
 
-    // =========================================================
-    // التقرير السنوي والتحليل الديناميكي
-    // =========================================================
+    // التقرير السنوي
     async function loadAnnualReport() {
       const y = Number(document.getElementById("a-year").value);
       const m = document.getElementById("a-month").value;
       const comp = document.getElementById("a-comp").value;
 
-      let tQuery = db.from("trips").select("*").eq("year", y);
+      let tQuery = db.from("trips").select("*").eq("year", y).neq("request_status", "pending");
       let pQuery = db.from("payments").select("*").eq("year", y);
       if (m !== "all") {
         tQuery = tQuery.eq("month", Number(m));
@@ -1182,7 +1450,6 @@
       loadUsersList();
     }
 
-    // تسجيل Service Worker لجعل التطبيق قابلاً للتثبيت (PWA)
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js");
     }
