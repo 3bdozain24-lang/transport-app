@@ -192,9 +192,12 @@
 
       <!-- تبويب المخازن -->
       <section id="tab-warehouse" class="tab-section hidden space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-2xl font-bold text-[#1E3A5F]">🏭 لوحة المخازن — تأكيد التحميل والتفريغ</h2>
-          <button onclick="loadWarehouse()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+          <div class="flex items-center gap-2">
+            <button onclick="confirmAllOtherWarehouse()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-sm font-bold">✅ تأكيد كل (أخرى)</button>
+            <button onclick="loadWarehouse()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+          </div>
         </div>
 
         <div>
@@ -389,13 +392,51 @@
       <!-- تبويب سجل الحركة -->
       <section id="tab-log" class="tab-section hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 class="text-2xl font-bold text-[#1E3A5F]">📋 سجل حركة النقل الكامل</h2>
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">📋 سجل حركة النقل الكامل (الأحدث فالأقدم)</h2>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="bulkMarkPaid()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">✅ تعليم المحدد مدفوع</button>
             <button onclick="bulkDeleteLog()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🗑️ حذف المحدد</button>
             <button onclick="loadLog()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
           </div>
         </div>
+
+        <!-- شريط البحث والفلاتر لسجل الحركة -->
+        <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 mb-3 space-y-3">
+          <input id="log-search" type="text" oninput="renderLogTable()" placeholder="🔍 ابحث برقم النقلة، اسم العميل، الهاتف، المحافظة، السائق، شركة الشحن..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
+            <div>
+              <label class="block font-bold mb-1">من تاريخ</label>
+              <input id="log-from-date" type="date" onchange="renderLogTable()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">إلى تاريخ</label>
+              <input id="log-to-date" type="date" onchange="renderLogTable()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">شهر محدد</label>
+              <input id="log-filter-month" type="month" onchange="renderLogTable()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">سنة محددة</label>
+              <input id="log-filter-year" type="number" placeholder="2026" oninput="renderLogTable()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-center" />
+            </div>
+            <div>
+              <label class="block font-bold mb-1">شركة الشحن</label>
+              <select id="log-filter-comp" onchange="renderLogTable()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white">
+                <option value="all">الكل</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">حالة السداد</label>
+              <select id="log-filter-status" onchange="renderLogTable()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white">
+                <option value="all">الكل</option>
+                <option value="Paid">مدفوع</option>
+                <option value="Unpaid (Credit)">غير مدفوع (آجل)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
         <div id="log-selection-bar" class="hidden mb-3 bg-blue-50 border border-blue-200 text-blue-900 px-4 py-2 rounded-xl text-sm font-bold"></div>
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
@@ -483,12 +524,19 @@
       <section id="tab-settings" class="tab-section hidden space-y-6">
         <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والعملاء والمستخدمين</h2>
         
+        <!-- قسم إدارة شركات الشحن -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة شركة شحن جديدة</h3>
-          <div class="flex gap-2">
+          <h3 class="font-bold text-[#1E3A5F] mb-1">🚚 إدارة شركات الشحن</h3>
+          <p class="text-xs text-slate-500 mb-3">إضافة، تعديل اسم الشركة (مع تحديثه في كل نقلاتها ومدفوعاتها)، أو حذفها.</p>
+          <input type="hidden" id="s-comp-id" />
+          <input type="hidden" id="s-comp-old-name" />
+          <div class="flex flex-wrap gap-2 mb-3">
             <input id="s-comp-name" type="text" placeholder="اسم شركة الشحن" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
-            <button onclick="addCompany()" class="bg-teal-600 text-white px-5 py-2 rounded-xl font-bold">إضافة</button>
+            <button onclick="saveCompanyFromSettings()" id="s-comp-save-btn" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl font-bold text-sm">💾 حفظ الشركة</button>
+            <button onclick="resetCompanyForm()" id="s-comp-cancel-btn" class="hidden bg-slate-200 text-slate-800 px-4 py-2 rounded-xl font-bold text-sm">إلغاء</button>
           </div>
+          <input id="s-comp-search" type="text" oninput="renderCompaniesSettingsList()" placeholder="🔍 ابحث باسم شركة الشحن..." class="w-full px-3 py-2 rounded-xl border border-slate-300 mb-3 text-sm" />
+          <div id="settings-companies-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
@@ -833,6 +881,7 @@
     let govMap = {};
     let confirmCarsCount = 1;
     let customersCache = [];
+    let companiesCache = [];
     let allLogTrips = [];
     let allMonthlyTrips = [];
     let currentUnpaidTrips = [];
@@ -949,6 +998,7 @@
       if (name === "monthly") loadMonthly();
       if (name === "annual") loadAnnualReport();
       if (name === "settings") {
+        loadDropdowns().then(renderCompaniesSettingsList);
         loadCustomers().then(renderCustomersSettingsList);
         if (currentUser && currentUser.role === "owner") loadUsersList();
       }
@@ -1103,9 +1153,81 @@
       showToast(`🗑️ تم حذف العميل (${name})`, "bg-red-600");
     }
 
+    // إدارة شركات الشحن
+    function renderCompaniesSettingsList() {
+      const box = document.getElementById("settings-companies-list");
+      if (!box) return;
+      const q = (document.getElementById("s-comp-search")?.value || "").trim().toLowerCase();
+      const list = companiesCache.filter(c => (c.name || "").toLowerCase().includes(q));
+      if (!list.length) {
+        box.innerHTML = `<p class="text-center text-slate-400 text-sm py-3 font-semibold">لا توجد شركات مطابقة</p>`;
+        return;
+      }
+      box.innerHTML = list.map(c => `
+        <div class="flex items-center justify-between bg-slate-50 px-4 py-2.5 rounded-xl border">
+          <span class="font-bold text-[#1E3A5F]">${c.name}</span>
+          <div class="flex items-center gap-3">
+            <button onclick="editCompanyFromSettings(${c.id})" class="text-blue-600 hover:underline font-bold text-xs">✏️ تعديل</button>
+            <button onclick="deleteCompanyFromSettings(${c.id}, '${c.name.replace(/'/g, "\\'")}')" class="text-red-600 hover:underline font-bold text-xs">🗑️ حذف</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function saveCompanyFromSettings() {
+      const id = document.getElementById("s-comp-id").value;
+      const oldName = document.getElementById("s-comp-old-name").value;
+      const name = document.getElementById("s-comp-name").value.trim();
+      if (!name) return alert("أدخل اسم شركة الشحن");
+
+      if (id) {
+        const { error } = await db.from("companies").update({ name }).eq("id", Number(id));
+        if (error) return alert("خطأ في التعديل: " + error.message);
+        if (oldName && oldName !== name) {
+          await db.from("trips").update({ company: name }).eq("company", oldName);
+          await db.from("payments").update({ company: name }).eq("company", oldName);
+        }
+      } else {
+        const { error } = await db.from("companies").insert([{ name }]);
+        if (error) return alert("الشركة موجودة بالفعل");
+      }
+      resetCompanyForm();
+      await loadDropdowns();
+      renderCompaniesSettingsList();
+      showToast(`✅ تم حفظ شركة الشحن (${name})`, "bg-teal-600");
+    }
+
+    function editCompanyFromSettings(id) {
+      const c = companiesCache.find(x => x.id === id); if (!c) return;
+      document.getElementById("s-comp-id").value = c.id;
+      document.getElementById("s-comp-old-name").value = c.name;
+      document.getElementById("s-comp-name").value = c.name;
+      document.getElementById("s-comp-save-btn").textContent = "💾 تحديث الاسم";
+      document.getElementById("s-comp-cancel-btn").classList.remove("hidden");
+      document.getElementById("s-comp-name").focus();
+    }
+
+    function resetCompanyForm() {
+      document.getElementById("s-comp-id").value = "";
+      document.getElementById("s-comp-old-name").value = "";
+      document.getElementById("s-comp-name").value = "";
+      document.getElementById("s-comp-save-btn").textContent = "💾 حفظ الشركة";
+      document.getElementById("s-comp-cancel-btn").classList.add("hidden");
+    }
+
+    async function deleteCompanyFromSettings(id, name) {
+      if (!confirm(`هل تريد حذف شركة الشحن "${name}"؟`)) return;
+      const { error } = await db.from("companies").delete().eq("id", id);
+      if (error) return alert("خطأ في الحذف: " + error.message);
+      await loadDropdowns();
+      renderCompaniesSettingsList();
+      showToast(`🗑️ تم حذف (${name})`, "bg-red-600");
+    }
+
     async function loadDropdowns() {
       const { data: govs } = await db.from("governorates").select("*").order("id");
       const { data: comps } = await db.from("companies").select("*").order("id");
+      companiesCache = comps || [];
       await loadCustomers();
       populateEgyptGovSelects();
 
@@ -1120,14 +1242,17 @@
       });
       onGovChange();
 
-      const fComp = document.getElementById("f-comp"), mComp = document.getElementById("m-comp"), eComp = document.getElementById("e-comp"), aComp = document.getElementById("a-comp"), crComp = document.getElementById("cr-comp");
-      fComp.innerHTML = ""; mComp.innerHTML = ""; eComp.innerHTML = ""; crComp.innerHTML = ""; aComp.innerHTML = `<option value="all">جميع الشركات</option>`;
-      (comps || []).forEach(c => {
+      const fComp = document.getElementById("f-comp"), mComp = document.getElementById("m-comp"), eComp = document.getElementById("e-comp"), aComp = document.getElementById("a-comp"), crComp = document.getElementById("cr-comp"), logComp = document.getElementById("log-filter-comp");
+      fComp.innerHTML = ""; mComp.innerHTML = ""; eComp.innerHTML = ""; crComp.innerHTML = "";
+      aComp.innerHTML = `<option value="all">جميع الشركات</option>`;
+      if (logComp) logComp.innerHTML = `<option value="all">الكل</option>`;
+      companiesCache.forEach(c => {
         fComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         mComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         eComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         crComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
         aComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+        if (logComp) logComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
       });
     }
 
@@ -1196,7 +1321,7 @@
     async function loadUserHistory() {
       const { data } = await db.from("trips")
         .select("id,trip_date,cars_count,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,warehouses,warehouse_confirmations,route,location_url,company,driver,request_status,reject_reason")
-        .eq("requested_by", currentUser.username).order("id", { ascending: false });
+        .eq("requested_by", currentUser.username).order("trip_date", { ascending: false }).order("id", { ascending: false });
       const tbody = document.getElementById("user-history-body"); tbody.innerHTML = "";
       (data || []).forEach(t => {
         const reqBadge = t.request_status === "pending"
@@ -1222,7 +1347,7 @@
     async function loadWarehouse() {
       const { data, error } = await db.from("trips")
         .select("id,trip_date,cars_count,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,warehouses,warehouse_confirmations,route,location_url,company,driver,notes,request_status,warehouse_confirmed")
-        .neq("request_status", "rejected").order("id", { ascending: false });
+        .neq("request_status", "rejected").order("trip_date", { ascending: false }).order("id", { ascending: false });
       if (error) return alert("خطأ في تحميل بيانات المخازن: " + error.message);
 
       whTripsCache = data || [];
@@ -1278,6 +1403,37 @@
       whBadge.textContent = pendingItems.length;
       whBadge.classList.toggle("hidden", pendingItems.length === 0);
       lastWhPendingCount = pendingItems.length;
+    }
+
+    async function confirmAllOtherWarehouse() {
+      if (!confirm("هل تريد تأكيد جميع النقلات المعلقة في مخزن (أخرى) دفعة واحدة؟")) return;
+      const target = whTripsCache.filter(t => {
+        const whs = Array.isArray(t.warehouses) ? t.warehouses : [];
+        const confs = t.warehouse_confirmations || {};
+        return whs.includes("أخرى") && !confs["أخرى"];
+      });
+      if (!target.length) return alert("لا توجد نقلات معلقة في مخزن أخرى");
+
+      for (const t of target) {
+        const confs = { ...(t.warehouse_confirmations || {}) };
+        confs["أخرى"] = {
+          action: "تم التحميل",
+          notes: "تأكيد جماعي",
+          by: currentUser.username,
+          at: new Date().toISOString()
+        };
+        const allDone = (t.warehouses || []).every(w => !!confs[w]);
+        await db.from("trips").update({
+          warehouse_confirmations: confs,
+          warehouse_confirmed: allDone,
+          warehouse_action: "تم التحميل",
+          warehouse_notes: "تأكيد جماعي",
+          warehouse_confirmed_by: currentUser.username,
+          warehouse_confirmed_at: new Date().toISOString()
+        }).eq("id", t.id);
+      }
+      await loadWarehouse();
+      showToast(`✅ تم تأكيد ${target.length} نقلة في مخزن أخرى!`, "bg-teal-700");
     }
 
     function renderWhHistory() {
@@ -1533,11 +1689,11 @@
       alert("✅ تم تسجيل النقلة وإشعار المخازن المختارة بنجاح");
     }
 
-    // استيراد Excel
+    // استيراد Excel مع إضافة الموردين الجدد تلقائياً
     function downloadExcelTemplate() {
       const sample = [{
         "التاريخ": getLocalToday(), "عدد العربيات": 1, "اسم العميل": "أحمد محمد", "هاتف 1": "01000000000", "هاتف 2": "",
-        "من محافظة": "الدقهلية", "إلى محافظة": "القاهرة", "المخازن": "مخزن عام,مخزن منتج تام",
+        "من محافظة": "الدقهلية", "إلى محافظة": "القاهرة", "المخازن": "",
         "خط السير": "العنوان بالتفصيل", "تفاصيل الشحنة": "10 كراتين", "المحافظة": "القاهرة",
         "شركة الشحن": "الحاج ادريس", "التكلفة": 6000, "السائق": "اسم السائق", "ملاحظات": "", "الحالة": "غير مدفوع (آجل)"
       }];
@@ -1558,39 +1714,82 @@
     async function importExcelFile(event) {
       const file = event.target.files[0]; if (!file) return;
       const statusEl = document.getElementById("excel-import-status");
-      statusEl.className = "text-sm font-bold mt-3 text-blue-700"; statusEl.textContent = "⏳ جاري قراءة الملف..."; statusEl.classList.remove("hidden");
+      statusEl.className = "text-sm font-bold mt-3 text-blue-700";
+      statusEl.textContent = "⏳ جاري قراءة الملف...";
+      statusEl.classList.remove("hidden");
+
       try {
         const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-        const toInsert = rows.filter(r => String(r["خط السير"] || r["route"] || "").trim()).map(r => {
-          const trip_date = normalizeExcelDate(r["التاريخ"] || r["trip_date"]);
-          const [year, month] = trip_date.split("-").map(Number);
-          const whStr = String(r["المخازن"] || r["warehouses"] || "").trim();
-          const warehouses = whStr ? whStr.split(",").map(s => s.trim()).filter(Boolean) : ["أخرى"];
-          return {
-            trip_date,
-            cars_count: Math.max(1, parseInt(r["عدد العربيات"] || r["cars_count"] || 1, 10) || 1),
-            warehouses, warehouse_confirmations: {},
-            customer_name: String(r["اسم العميل"] || "").trim(),
-            phone1: String(r["هاتف 1"] || "").trim(),
-            phone2: String(r["هاتف 2"] || "").trim(),
-            from_gov: String(r["من محافظة"] || "").trim(),
-            to_gov: String(r["إلى محافظة"] || "").trim(),
-            route: String(r["خط السير"] || "").trim(),
-            shipment_details: String(r["تفاصيل الشحنة"] || "").trim(),
-            governorate: String(r["المحافظة"] || "غير محدد").trim(),
-            company: String(r["شركة الشحن"] || "غير محدد").trim(),
-            cost: parseFloat(r["التكلفة"] || 0) || 0,
-            driver: String(r["السائق"] || "").trim(),
-            notes: String(r["ملاحظات"] || "").trim(),
-            year, month, status: String(r["الحالة"]).trim() === "مدفوع" ? "Paid" : "Unpaid (Credit)",
-            requested_by: currentUser.username, request_status: "confirmed", notified_user: true, warehouse_confirmed: false
-          };
-        });
+        const newCompanies = new Set();
+
+        const toInsert = rows
+          .filter(r => String(r["خط السير"] || r["route"] || "").trim())
+          .map(r => {
+            const trip_date = normalizeExcelDate(r["التاريخ"] || r["trip_date"]);
+            const [year, month] = trip_date.split("-").map(Number);
+
+            const whStr = String(r["المخازن"] || r["warehouses"] || "").trim();
+            const warehouses = whStr ? whStr.split(",").map(s => s.trim()).filter(Boolean) : [];
+
+            let company = String(r["شركة الشحن"] || r["المورد"] || r["company"] || "غير محدد").trim();
+            if (company === "ادريس") company = "الحاج ادريس";
+            if (company && company !== "غير محدد" && company !== "قيد التحديد") {
+              newCompanies.add(company);
+            }
+
+            return {
+              trip_date,
+              cars_count: Math.max(1, parseInt(r["عدد العربيات"] || r["cars_count"] || 1, 10) || 1),
+              warehouses,
+              warehouse_confirmations: {},
+              customer_name: String(r["اسم العميل"] || "").trim(),
+              phone1: String(r["هاتف 1"] || "").trim(),
+              phone2: String(r["هاتف 2"] || "").trim(),
+              from_gov: String(r["من محافظة"] || "").trim(),
+              to_gov: String(r["إلى محافظة"] || "").trim(),
+              route: String(r["خط السير"] || "").trim(),
+              shipment_details: String(r["تفاصيل الشحنة"] || "").trim(),
+              governorate: String(r["المحافظة"] || "غير محدد").trim(),
+              company,
+              cost: parseFloat(r["التكلفة"] || 0) || 0,
+              driver: String(r["السائق"] || "").trim(),
+              notes: String(r["ملاحظات"] || "").trim(),
+              year,
+              month,
+              status: String(r["الحالة"]).trim() === "مدفوع" ? "Paid" : "Unpaid (Credit)",
+              requested_by: currentUser.username,
+              request_status: "confirmed",
+              notified_user: true,
+              warehouse_confirmed: false
+            };
+          });
+
+        if (!toInsert.length) {
+          statusEl.className = "text-sm font-bold mt-3 text-amber-700";
+          statusEl.textContent = "⚠️ لم يتم العثور على نقلات صالحة في الملف.";
+          event.target.value = "";
+          return;
+        }
+
+        if (newCompanies.size > 0) {
+          const compRows = Array.from(newCompanies).map(name => ({ name }));
+          await db.from("companies").upsert(compRows, { onConflict: "name", ignoreDuplicates: true });
+        }
+
         const { error } = await db.from("trips").insert(toInsert);
-        statusEl.className = error ? "text-sm font-bold mt-3 text-red-600" : "text-sm font-bold mt-3 text-teal-700";
-        statusEl.textContent = error ? "❌ خطأ: " + error.message : `✅ تم استيراد ${toInsert.length} نقلة!`;
-      } catch (err) { statusEl.className = "text-sm font-bold mt-3 text-red-600"; statusEl.textContent = "❌ " + err.message; }
+        if (error) {
+          statusEl.className = "text-sm font-bold mt-3 text-red-600";
+          statusEl.textContent = "❌ خطأ: " + error.message;
+        } else {
+          await loadDropdowns();
+          statusEl.className = "text-sm font-bold mt-3 text-teal-700";
+          statusEl.textContent = `✅ تم استيراد ${toInsert.length} نقلة ومزامنة ${newCompanies.size} شركة شحن بنجاح!`;
+        }
+      } catch (err) {
+        statusEl.className = "text-sm font-bold mt-3 text-red-600";
+        statusEl.textContent = "❌ " + err.message;
+      }
       event.target.value = "";
     }
 
@@ -1615,10 +1814,41 @@
     }
 
     async function loadLog() {
-      const { data: trips } = await db.from("trips").select("*").eq("request_status", "confirmed").order("id", { ascending: false });
+      const { data: trips } = await db.from("trips")
+        .select("*")
+        .eq("request_status", "confirmed")
+        .order("trip_date", { ascending: false })
+        .order("id", { ascending: false });
       allLogTrips = trips || [];
+      renderLogTable();
+    }
+
+    function renderLogTable() {
+      const q = (document.getElementById("log-search")?.value || "").trim().toLowerCase();
+      const fromDate = document.getElementById("log-from-date")?.value || "";
+      const toDate = document.getElementById("log-to-date")?.value || "";
+      const filterMonth = document.getElementById("log-filter-month")?.value || "";
+      const filterYear = (document.getElementById("log-filter-year")?.value || "").trim();
+      const filterComp = document.getElementById("log-filter-comp")?.value || "all";
+      const filterStatus = document.getElementById("log-filter-status")?.value || "all";
+
+      const filtered = allLogTrips.filter(t => {
+        const tripDate = t.trip_date || "";
+        if (fromDate && tripDate < fromDate) return false;
+        if (toDate && tripDate > toDate) return false;
+        if (filterMonth && !tripDate.startsWith(filterMonth)) return false;
+        if (filterYear && !tripDate.startsWith(filterYear + "-")) return false;
+        if (filterComp !== "all" && t.company !== filterComp) return false;
+        if (filterStatus !== "all" && t.status !== filterStatus) return false;
+        if (q) {
+          const hay = `${t.id} ${t.trip_date} ${t.customer_name || ""} ${t.phone1 || ""} ${t.phone2 || ""} ${t.from_gov || ""} ${t.to_gov || ""} ${t.route || ""} ${t.shipment_details || ""} ${t.company || ""} ${t.driver || ""} ${t.governorate || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
       document.getElementById("log-select-all").checked = false;
-      document.getElementById("log-table-body").innerHTML = allLogTrips.map(t => {
+      document.getElementById("log-table-body").innerHTML = filtered.map(t => {
         const badge = t.status === "Paid"
           ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`
           : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
@@ -1630,14 +1860,14 @@
             <td class="p-2 font-semibold">${formatRouteSpan(t)}</td>
             <td class="p-2 font-bold text-blue-700">${t.cars_count || 1}</td>
             <td class="p-2 text-right"><div>${t.route}</div>${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}${locationLink(t.location_url)}</td>
-            <td class="p-2">${t.governorate}</td><td class="p-2">${t.company}</td><td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
+            <td class="p-2">${t.governorate}</td><td class="p-2 font-semibold">${t.company}</td><td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
             <td class="p-2">${t.driver || ""}</td><td class="p-2">${renderWarehouseBadges(t)}</td><td class="p-2">${badge}</td>
             <td class="p-2 whitespace-nowrap space-x-2 space-x-reverse">
               <button onclick="openEditModal(${t.id})" class="text-blue-600 hover:underline font-bold text-xs">تعديل</button>
               <button onclick="deleteTrip(${t.id})" class="text-red-600 hover:underline font-bold text-xs">حذف</button>
             </td>
           </tr>`;
-      }).join("");
+      }).join("") || `<tr><td colspan="14" class="p-6 text-slate-400 font-bold">لا توجد نقلات مطابقة للبحث أو الفلتر</td></tr>`;
       updateSelectionBar("log");
     }
 
@@ -1808,12 +2038,6 @@
     }
 
     // الإعدادات وإدارة الصلاحيات وتعيين المخزن
-    async function addCompany() {
-      const name = document.getElementById("s-comp-name").value.trim(); if (!name) return;
-      const { error } = await db.from("companies").insert([{ name }]);
-      if (error) return alert("الشركة موجودة بالفعل");
-      document.getElementById("s-comp-name").value = ""; await loadDropdowns(); alert("✅ تمت إضافة الشركة");
-    }
     async function saveGovPrice() {
       const name = document.getElementById("s-gov-name").value.trim(), price = parseFloat(document.getElementById("s-gov-price").value || 0);
       if (!name) return;
