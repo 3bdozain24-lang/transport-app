@@ -68,11 +68,15 @@
           </button>
         </div>
         <nav class="flex md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0">
-          <!-- للمستخدم العادي -->
+          <!-- للمستخدم العادي والمخازن (تُعرض حسب صلاحيات الأونر) -->
           <button onclick="showTab('user-request')" id="nav-user-request" class="user-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📩 طلب نقلة جديدة</button>
           <button onclick="showTab('user-history')" id="nav-user-history" class="user-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
             <span>📦 طلباتي</span>
             <span id="user-notif-badge" class="hidden bg-green-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button onclick="showTab('warehouse')" id="nav-warehouse" class="user-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
+            <span>🏭 المخازن</span>
+            <span id="wh-notif-badge" class="hidden bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
           </button>
 
           <!-- للمدير / الأونر (تُعرض حسب الصلاحيات) -->
@@ -153,6 +157,39 @@
               </tr>
             </thead>
             <tbody id="user-history-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- تبويب المخازن (بدون السعر نهائياً) -->
+      <section id="tab-warehouse" class="tab-section hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">🏭 لوحة المخازن — تأكيد التحميل والتفريغ</h2>
+          <button onclick="loadWarehouse()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-lg text-[#1E3A5F] mb-3">⏳ نقلات بانتظار تأكيد المخزن</h3>
+          <div id="wh-pending-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <h3 class="font-bold text-lg text-[#1E3A5F] p-4 border-b">✅ النقلات المؤكدة من المخزن (للمراجعة)</h3>
+          <table class="w-full text-sm text-center border-collapse">
+            <thead>
+              <tr class="bg-[#1E3A5F] text-white">
+                <th class="p-3">م</th>
+                <th class="p-3">التاريخ</th>
+                <th class="p-3">خط السير</th>
+                <th class="p-3">المحافظة</th>
+                <th class="p-3">شركة الشحن</th>
+                <th class="p-3">السائق</th>
+                <th class="p-3">نوع التأكيد</th>
+                <th class="p-3">ملاحظة الحمولة</th>
+                <th class="p-3">بواسطة</th>
+              </tr>
+            </thead>
+            <tbody id="wh-history-body"></tbody>
           </table>
         </div>
       </section>
@@ -283,6 +320,7 @@
                 <th class="p-3">الشركة</th>
                 <th class="p-3">التكلفة</th>
                 <th class="p-3">السائق</th>
+                <th class="p-3">تأكيد المخزن</th>
                 <th class="p-3">الحالة</th>
                 <th class="p-3">إجراء</th>
               </tr>
@@ -435,28 +473,39 @@
         <!-- قسم إدارة المستخدمين والصلاحيات (للأونر فقط) -->
         <div id="owner-users-panel" class="hidden bg-white p-5 rounded-2xl shadow-sm border-2 border-amber-400">
           <h3 class="font-bold text-[#1E3A5F] mb-1">👑 إدارة المستخدمين والصلاحيات (خاص بالمالك فقط)</h3>
-          <p class="text-xs text-slate-500 mb-4">يمكنك هنا إنشاء وتعديل حسابات الأدمن والمستخدمين وتحديد الصلاحيات الدقيقة لكل حساب.</p>
+          <p class="text-xs text-slate-500 mb-4">يمكنك هنا إنشاء وتعديل حسابات الأدمن والمستخدمين (بما في ذلك يوسر المخازن) وتحديد الصلاحيات الدقيقة لكل حساب.</p>
           
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
             <input id="s-user-name" type="text" placeholder="اسم المستخدم (Username)" class="px-3 py-2 rounded-xl border border-slate-300" />
             <input id="s-user-pass" type="text" placeholder="كلمة المرور (Password)" class="px-3 py-2 rounded-xl border border-slate-300" />
             <select id="s-user-role" onchange="togglePermsBox()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
-              <option value="user">user (طلب نقلات فقط)</option>
+              <option value="user">user (مستخدم / مخازن بصلاحيات محددة)</option>
               <option value="admin">admin (مدير بصلاحيات محددة)</option>
               <option value="owner">owner (مالك — كل الصلاحيات)</option>
             </select>
           </div>
 
-          <div id="admin-perms-box" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-200 mb-3">
-            <p class="text-xs font-bold text-[#1E3A5F] mb-2">حدد الصلاحيات المسموح بها لهذا الأدمن:</p>
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-requests" checked class="w-4 h-4 accent-teal-600" /> طلبات النقل</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-register" checked class="w-4 h-4 accent-teal-600" /> تسجيل نقلة</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-dashboard" checked class="w-4 h-4 accent-teal-600" /> الإحصائيات</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-log" checked class="w-4 h-4 accent-teal-600" /> سجل الحركة</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-monthly" checked class="w-4 h-4 accent-teal-600" /> التقرير والسداد</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-annual" checked class="w-4 h-4 accent-teal-600" /> التقرير السنوي</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-settings" class="w-4 h-4 accent-teal-600" /> الشركات والأسعار</label>
+          <div id="admin-perms-box" class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-3">
+            <div id="user-perms-group">
+              <p class="text-xs font-bold text-[#1E3A5F] mb-2">حدد الصلاحيات المسموح بها لهذا المستخدم (اليوسر):</p>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-request" checked class="w-4 h-4 accent-teal-600" /> طلب نقلة جديدة</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-history" checked class="w-4 h-4 accent-teal-600" /> متابعة طلباتي</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-warehouse" class="w-4 h-4 accent-amber-600" /> 🏭 المخازن (تأكيد تحميل/تفريغ بدون السعر)</label>
+              </div>
+            </div>
+
+            <div id="admin-perms-group" class="hidden">
+              <p class="text-xs font-bold text-[#1E3A5F] mb-2">حدد الصلاحيات المسموح بها لهذا الأدمن:</p>
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-requests" checked class="w-4 h-4 accent-teal-600" /> طلبات النقل</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-register" checked class="w-4 h-4 accent-teal-600" /> تسجيل نقلة</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-dashboard" checked class="w-4 h-4 accent-teal-600" /> الإحصائيات</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-log" checked class="w-4 h-4 accent-teal-600" /> سجل الحركة</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-monthly" checked class="w-4 h-4 accent-teal-600" /> التقرير والسداد</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-annual" checked class="w-4 h-4 accent-teal-600" /> التقرير السنوي</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-settings" class="w-4 h-4 accent-teal-600" /> الشركات والأسعار</label>
+              </div>
             </div>
           </div>
 
@@ -466,6 +515,24 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- نافذة تأكيد المخزن (تحميل / تفريغ) مع ملاحظة الحمولة -->
+  <div id="wh-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
+      <h3 class="text-xl font-bold text-[#1E3A5F] mb-2">🏭 تأكيد المخزن للنقلة #<span id="wh-id-label"></span></h3>
+      <p id="wh-info" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl mb-4"></p>
+      <input type="hidden" id="wh-id" />
+      <input type="hidden" id="wh-action" />
+      <div>
+        <label class="block text-sm font-semibold mb-1">ملاحظة بمحتويات الحمولة *</label>
+        <textarea id="wh-notes" rows="3" placeholder="اكتب ما تحتوي عليه الحمولة (الأصناف، الكميات، الحالة...)" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+      </div>
+      <div class="flex gap-2 mt-5">
+        <button id="wh-submit-btn" onclick="submitWarehouseConfirm()" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2.5 rounded-xl font-bold">تأكيد</button>
+        <button onclick="closeWhModal()" class="px-4 bg-slate-200 text-slate-800 py-2.5 rounded-xl font-bold">إلغاء</button>
+      </div>
+    </div>
   </div>
 
   <!-- نافذة اعتماد وتأكيد طلب نقلة -->
@@ -576,11 +643,22 @@
       log: true, monthly: true, annual: true, settings: false, manage_users: false
     };
 
+    const DEFAULT_USER_PERMS = {
+      u_request: true, u_history: true, u_warehouse: false
+    };
+
     function hasPerm(key) {
       if (!currentUser) return false;
       if (currentUser.role === "owner") return true;
       if (currentUser.role === "user") return false;
       const p = currentUser.permissions || DEFAULT_ADMIN_PERMS;
+      return !!p[key];
+    }
+
+    function hasUserPerm(key) {
+      if (!currentUser || currentUser.role !== "user") return false;
+      const p = currentUser.permissions || DEFAULT_USER_PERMS;
+      if (p[key] === undefined) return DEFAULT_USER_PERMS[key];
       return !!p[key];
     }
 
@@ -628,10 +706,12 @@
     let allMonthlyTrips = [];
     let currentUnpaidTrips = [];
     let pendingRequests = [];
+    let whPendingTrips = [];
     let annualChartInstance = null;
     let lastAnnualRows = [];
     let notifTimer = null;
     let lastPendingCount = 0;
+    let lastWhPendingCount = 0;
 
     const today = new Date();
     document.getElementById("f-date").value = getLocalToday();
@@ -644,15 +724,17 @@
       currentUser = user;
       localStorage.setItem("transport_user", JSON.stringify(user));
 
-      const roleLabel = user.role === "owner" ? "👑 مالك النظام" : (user.role === "admin" ? "مدير" : "مستخدم (طلب نقلات)");
+      const isWhOnly = user.role === "user" && hasUserPerm("u_warehouse") && !hasUserPerm("u_request");
+      const roleLabel = user.role === "owner" ? "👑 مالك النظام" : (user.role === "admin" ? "مدير" : (isWhOnly ? "🏭 مخازن" : "مستخدم"));
       document.getElementById("login-screen").classList.add("hidden");
       document.getElementById("app-screen").classList.remove("hidden");
       document.getElementById("user-badge").textContent = `${user.username} (${roleLabel})`;
       document.getElementById("top-user-info").textContent = `مرحباً، ${user.username} — الصلاحية: ${roleLabel}`;
 
-      document.querySelectorAll(".user-only").forEach(el => {
-        el.classList.toggle("hidden", user.role !== "user");
-      });
+      // إظهار أزرار اليوسر حسب الصلاحيات الممنوحة من الأونر
+      document.getElementById("nav-user-request").classList.toggle("hidden", !hasUserPerm("u_request"));
+      document.getElementById("nav-user-history").classList.toggle("hidden", !hasUserPerm("u_history"));
+      document.getElementById("nav-warehouse").classList.toggle("hidden", !hasUserPerm("u_warehouse"));
 
       const permMap = ["requests", "register", "dashboard", "log", "monthly", "annual", "settings"];
       permMap.forEach(key => {
@@ -666,7 +748,10 @@
       await loadDropdowns();
 
       if (user.role === "user") {
-        showTab("user-request");
+        if (hasUserPerm("u_warehouse") && !hasUserPerm("u_request")) showTab("warehouse");
+        else if (hasUserPerm("u_request")) showTab("user-request");
+        else if (hasUserPerm("u_history")) showTab("user-history");
+        else if (hasUserPerm("u_warehouse")) showTab("warehouse");
       } else {
         const firstAllowed = permMap.find(k => hasPerm(k)) || "requests";
         showTab(firstAllowed);
@@ -709,6 +794,7 @@
       localStorage.removeItem("transport_user");
       currentUser = null;
       lastPendingCount = 0;
+      lastWhPendingCount = 0;
       document.getElementById("app-screen").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
       document.getElementById("login-pass").value = "";
@@ -725,6 +811,7 @@
 
       if (name === "user-request") document.getElementById("u-date").value = getLocalToday();
       if (name === "user-history") loadUserHistory();
+      if (name === "warehouse") loadWarehouse();
       if (name === "requests") loadAdminRequests();
       if (name === "register") document.getElementById("f-date").value = getLocalToday();
       if (name === "dashboard") loadDashboard();
@@ -748,29 +835,49 @@
           showToast(`🔔 وصل طلب نقل جديد! (${count} قيد الانتظار)`, "bg-amber-600");
         }
         lastPendingCount = count;
-      } else if (currentUser.role === "user") {
-        const { data } = await db.from("trips")
-          .select("id,route,driver,company,request_status,reject_reason")
-          .eq("requested_by", currentUser.username)
-          .in("request_status", ["confirmed", "rejected"])
-          .eq("notified_user", false);
+      }
 
-        const list = data || [];
-        const badge = document.getElementById("user-notif-badge");
-        badge.textContent = list.length;
-        badge.classList.toggle("hidden", list.length === 0);
+      if (currentUser.role === "user") {
+        if (hasUserPerm("u_history")) {
+          const { data } = await db.from("trips")
+            .select("id,route,driver,company,request_status,reject_reason")
+            .eq("requested_by", currentUser.username)
+            .in("request_status", ["confirmed", "rejected"])
+            .eq("notified_user", false);
 
-        for (const t of list) {
-          if (t.request_status === "rejected") {
-            const msg = `تم رفض النقلة #${t.id} (${t.route}) — السبب: ${t.reject_reason || "غير محدد"}`;
-            showToast(`❌ ${msg}`, "bg-red-600");
-            sendSystemNotification("❌ تم رفض طلب النقل", msg);
-          } else {
-            const msg = `تم تأكيد النقلة #${t.id} (${t.route}) — شركة: ${t.company} / سائق: ${t.driver}`;
-            showToast(`✅ ${msg}`, "bg-teal-700");
-            sendSystemNotification("✅ تم تأكيد النقلة", msg);
+          const list = data || [];
+          const badge = document.getElementById("user-notif-badge");
+          badge.textContent = list.length;
+          badge.classList.toggle("hidden", list.length === 0);
+
+          for (const t of list) {
+            if (t.request_status === "rejected") {
+              const msg = `تم رفض النقلة #${t.id} (${t.route}) — السبب: ${t.reject_reason || "غير محدد"}`;
+              showToast(`❌ ${msg}`, "bg-red-600");
+              sendSystemNotification("❌ تم رفض طلب النقل", msg);
+            } else {
+              const msg = `تم تأكيد النقلة #${t.id} (${t.route}) — شركة: ${t.company} / سائق: ${t.driver}`;
+              showToast(`✅ ${msg}`, "bg-teal-700");
+              sendSystemNotification("✅ تم تأكيد النقلة", msg);
+            }
+            await db.from("trips").update({ notified_user: true }).eq("id", t.id);
           }
-          await db.from("trips").update({ notified_user: true }).eq("id", t.id);
+        }
+
+        if (hasUserPerm("u_warehouse")) {
+          const { data: whData } = await db.from("trips")
+            .select("id")
+            .neq("request_status", "rejected")
+            .or("warehouse_confirmed.is.null,warehouse_confirmed.eq.false");
+          const whCount = (whData || []).length;
+          const whBadge = document.getElementById("wh-notif-badge");
+          whBadge.textContent = whCount;
+          whBadge.classList.toggle("hidden", whCount === 0);
+          if (whCount > lastWhPendingCount) {
+            sendSystemNotification("🏭 نقلة جديدة للمخزن", `يوجد ${whCount} نقلة بانتظار تأكيد التحميل أو التفريغ`);
+            showToast(`🏭 نقلة جديدة بانتظار تأكيد المخزن (${whCount})`, "bg-amber-600");
+          }
+          lastWhPendingCount = whCount;
         }
       }
     }
@@ -828,7 +935,8 @@
         year, month, status: "Unpaid (Credit)",
         requested_by: currentUser.username,
         request_status: "pending",
-        notified_user: false
+        notified_user: false,
+        warehouse_confirmed: false
       }]);
 
       if (error) return alert("خطأ في إرسال الطلب: " + error.message);
@@ -836,12 +944,13 @@
       document.getElementById("u-route").value = "";
       document.getElementById("u-notes").value = "";
       document.getElementById("u-date").value = getLocalToday();
-      showToast("🚀 تم إرسال طلب النقلة للأدمن بنجاح!", "bg-teal-600");
+      showToast("🚀 تم إرسال طلب النقلة للأدمن والمخزن بنجاح!", "bg-teal-600");
     }
 
     async function loadUserHistory() {
       const { data } = await db.from("trips")
-        .select("*").eq("requested_by", currentUser.username).order("id", { ascending: false });
+        .select("id,trip_date,route,governorate,company,driver,request_status,reject_reason")
+        .eq("requested_by", currentUser.username).order("id", { ascending: false });
 
       const tbody = document.getElementById("user-history-body");
       tbody.innerHTML = "";
@@ -863,6 +972,107 @@
           </tr>`;
       });
       document.getElementById("user-notif-badge").classList.add("hidden");
+    }
+
+    // =========================================================
+    // لوحة المخازن (بدون عمود السعر نهائياً في الاستعلام أو العرض)
+    // =========================================================
+    async function loadWarehouse() {
+      const { data, error } = await db.from("trips")
+        .select("id,trip_date,route,governorate,company,driver,notes,request_status,warehouse_confirmed,warehouse_action,warehouse_notes,warehouse_confirmed_by")
+        .neq("request_status", "rejected")
+        .order("id", { ascending: false });
+
+      if (error) return alert("خطأ في تحميل بيانات المخازن: " + error.message);
+
+      const list = data || [];
+      whPendingTrips = list.filter(t => !t.warehouse_confirmed);
+      const confirmedTrips = list.filter(t => t.warehouse_confirmed);
+
+      const pendingBox = document.getElementById("wh-pending-list");
+      if (!whPendingTrips.length) {
+        pendingBox.innerHTML = `<div class="col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 font-bold">لا توجد نقلات بانتظار تأكيد المخزن حالياً</div>`;
+      } else {
+        pendingBox.innerHTML = whPendingTrips.map(t => `
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-amber-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[#1E3A5F]">نقلة رقم #${t.id}</span>
+              <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg">${t.trip_date}</span>
+            </div>
+            <p class="text-sm"><b>خط السير:</b> ${t.route}</p>
+            <p class="text-sm"><b>المحافظة:</b> ${t.governorate} | <b>الشركة:</b> ${t.company || "-"}</p>
+            <p class="text-sm"><b>السائق:</b> ${t.driver || "غير محدد بعد"}</p>
+            ${t.notes ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg"><b>ملاحظات الطلب:</b> ${t.notes}</p>` : ""}
+            <div class="flex gap-2 mt-3">
+              <button onclick="openWhModal(${t.id}, 'تم التحميل')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl font-bold text-sm">📦 تأكيد تحميل</button>
+              <button onclick="openWhModal(${t.id}, 'تم التفريغ')" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white py-2 rounded-xl font-bold text-sm">📥 تأكيد تفريغ</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const tbody = document.getElementById("wh-history-body");
+      tbody.innerHTML = "";
+      confirmedTrips.forEach(t => {
+        const badge = t.warehouse_action === "تم التفريغ"
+          ? `<span class="bg-teal-100 text-teal-800 px-2 py-1 rounded-lg text-xs font-bold">📥 تم التفريغ</span>`
+          : `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-lg text-xs font-bold">📦 تم التحميل</span>`;
+        tbody.innerHTML += `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3">${t.id}</td>
+            <td class="p-3">${t.trip_date}</td>
+            <td class="p-3 text-right">${t.route}</td>
+            <td class="p-3">${t.governorate}</td>
+            <td class="p-3">${t.company || "-"}</td>
+            <td class="p-3">${t.driver || "-"}</td>
+            <td class="p-3">${badge}</td>
+            <td class="p-3 text-right">${t.warehouse_notes || "-"}</td>
+            <td class="p-3 text-xs font-bold">${t.warehouse_confirmed_by || "-"}</td>
+          </tr>`;
+      });
+
+      const whBadge = document.getElementById("wh-notif-badge");
+      whBadge.textContent = whPendingTrips.length;
+      whBadge.classList.toggle("hidden", whPendingTrips.length === 0);
+      lastWhPendingCount = whPendingTrips.length;
+    }
+
+    function openWhModal(id, action) {
+      const t = whPendingTrips.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById("wh-id").value = t.id;
+      document.getElementById("wh-action").value = action;
+      document.getElementById("wh-id-label").textContent = t.id;
+      document.getElementById("wh-info").textContent = `${action} — خط السير: ${t.route} (${t.governorate}) | السائق: ${t.driver || "غير محدد"}`;
+      document.getElementById("wh-notes").value = "";
+      document.getElementById("wh-submit-btn").textContent = `✅ ${action}`;
+      document.getElementById("wh-modal").classList.remove("hidden");
+    }
+
+    function closeWhModal() {
+      document.getElementById("wh-modal").classList.add("hidden");
+    }
+
+    async function submitWarehouseConfirm() {
+      const id = Number(document.getElementById("wh-id").value);
+      const warehouse_action = document.getElementById("wh-action").value;
+      const warehouse_notes = document.getElementById("wh-notes").value.trim();
+
+      if (!warehouse_notes) return alert("يرجى كتابة ملاحظة بما تحتوي عليه الحمولة");
+
+      const { error } = await db.from("trips").update({
+        warehouse_confirmed: true,
+        warehouse_action,
+        warehouse_notes,
+        warehouse_confirmed_by: currentUser.username,
+        warehouse_confirmed_at: new Date().toISOString()
+      }).eq("id", id);
+
+      if (error) return alert("خطأ في التأكيد: " + error.message);
+
+      closeWhModal();
+      await loadWarehouse();
+      showToast(`✅ ${warehouse_action} للنقلة #${id} بنجاح`, "bg-teal-700");
     }
 
     // مراجعة الطلبات
@@ -965,7 +1175,8 @@
       const { error } = await db.from("trips").insert([{
         trip_date, route, governorate, company, cost, driver, notes,
         year, month, status: "Unpaid (Credit)",
-        requested_by: currentUser.username, request_status: "confirmed", notified_user: true
+        requested_by: currentUser.username, request_status: "confirmed", notified_user: true,
+        warehouse_confirmed: false
       }]);
 
       if (error) return alert("خطأ في الحفظ: " + error.message);
@@ -1036,7 +1247,8 @@
             driver: String(r["السائق"] || r["driver"] || "").trim(),
             notes: String(r["ملاحظات"] || r["notes"] || "").trim(),
             year, month, status,
-            requested_by: currentUser.username, request_status: "confirmed", notified_user: true
+            requested_by: currentUser.username, request_status: "confirmed", notified_user: true,
+            warehouse_confirmed: false
           });
         }
         const { error } = await db.from("trips").insert(toInsert);
@@ -1086,12 +1298,15 @@
         const badge = t.status === "Paid"
           ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`
           : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
+        const whBadge = t.warehouse_confirmed
+          ? `<span class="bg-teal-100 text-teal-800 px-2 py-1 rounded-lg text-xs font-bold" title="${t.warehouse_notes || ''}">${t.warehouse_action || "مؤكد"}${t.warehouse_notes ? " ✓" : ""}</span>`
+          : `<span class="bg-slate-100 text-slate-500 px-2 py-1 rounded-lg text-xs">بانتظار المخزن</span>`;
         tbody.innerHTML += `
           <tr class="border-b hover:bg-slate-50">
             <td class="p-2"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" /></td>
             <td class="p-2">${t.id}</td><td class="p-2">${t.trip_date}</td><td class="p-2 text-right">${t.route}</td>
             <td class="p-2">${t.governorate}</td><td class="p-2">${t.company}</td><td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
-            <td class="p-2">${t.driver || ""}</td><td class="p-2">${badge}</td>
+            <td class="p-2">${t.driver || ""}</td><td class="p-2">${whBadge}</td><td class="p-2">${badge}</td>
             <td class="p-2 whitespace-nowrap space-x-2 space-x-reverse">
               <button onclick="openEditModal(${t.id})" class="text-blue-600 hover:underline font-bold text-xs">تعديل</button>
               <button onclick="deleteTrip(${t.id})" class="text-red-600 hover:underline font-bold text-xs">حذف</button>
@@ -1280,7 +1495,9 @@
 
     function togglePermsBox() {
       const role = document.getElementById("s-user-role").value;
-      document.getElementById("admin-perms-box").classList.toggle("hidden", role !== "admin");
+      document.getElementById("admin-perms-box").classList.toggle("hidden", role === "owner");
+      document.getElementById("user-perms-group").classList.toggle("hidden", role !== "user");
+      document.getElementById("admin-perms-group").classList.toggle("hidden", role !== "admin");
     }
 
     async function saveUser() {
@@ -1304,6 +1521,12 @@
           settings: document.getElementById("perm-settings").checked,
           manage_users: false
         };
+      } else {
+        permissions = {
+          u_request: document.getElementById("perm-u-request").checked,
+          u_history: document.getElementById("perm-u-history").checked,
+          u_warehouse: document.getElementById("perm-u-warehouse").checked
+        };
       }
 
       await db.from("users").upsert([{ username, password, role, permissions }], { onConflict: "username" });
@@ -1318,7 +1541,8 @@
       const box = document.getElementById("users-list");
       box.innerHTML = "";
       (data || []).forEach(u => {
-        const badge = u.role === "owner" ? "👑 مالك" : (u.role === "admin" ? "🛠️ أدمن" : "📩 يوسر");
+        const isWh = u.role === "user" && u.permissions && u.permissions.u_warehouse;
+        const badge = u.role === "owner" ? "👑 مالك" : (u.role === "admin" ? "🛠️ أدمن" : (isWh ? "🏭 مخازن / يوسر" : "📩 يوسر"));
         box.innerHTML += `
           <div class="flex items-center justify-between bg-slate-50 px-4 py-2.5 rounded-xl border">
             <span><b>${u.username}</b> — <span class="text-xs font-bold text-[#1E3A5F]">${badge}</span></span>
