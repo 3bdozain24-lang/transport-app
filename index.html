@@ -103,11 +103,15 @@
       <section id="tab-user-request" class="tab-section hidden">
         <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📩 طلب نقلة جديدة</h2>
         <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl">
-          <p class="text-sm text-slate-500 mb-4">اختر المحافظة (من ← إلى) والمخازن المطلوبة. الحقول المميزة بعلامة (*) إجبارية.</p>
+          <p class="text-sm text-slate-500 mb-4">اختر المحافظة (من ← إلى) والمخازن المطلوبة وعدد العربيات. الحقول المميزة بعلامة (*) إجبارية.</p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="md:col-span-2">
+            <div>
               <label class="block text-sm font-semibold mb-1">التاريخ (قابل للتعديل)</label>
               <input id="u-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">عدد العربيات *</label>
+              <input id="u-cars-count" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" />
             </div>
             <div>
               <label class="block text-sm font-semibold mb-1">اسم العميل * (بحث أو إضافة جديد)</label>
@@ -173,6 +177,7 @@
                 <th class="p-3">التاريخ</th>
                 <th class="p-3">العميل</th>
                 <th class="p-3">من ← إلى</th>
+                <th class="p-3">عدد العربيات</th>
                 <th class="p-3">المخازن وحالة التأكيد</th>
                 <th class="p-3">العنوان وتفاصيل الشحنة</th>
                 <th class="p-3">شركة الشحن</th>
@@ -197,23 +202,68 @@
           <div id="wh-pending-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
-          <h3 class="font-bold text-lg text-[#1E3A5F] p-4 border-b">✅ سجل التأكيدات المكتملة</h3>
-          <table class="w-full text-sm text-center border-collapse">
-            <thead>
-              <tr class="bg-[#1E3A5F] text-white">
-                <th class="p-3">م</th>
-                <th class="p-3">التاريخ</th>
-                <th class="p-3">العميل</th>
-                <th class="p-3">من ← إلى</th>
-                <th class="p-3">العنوان والشحنة</th>
-                <th class="p-3">شركة الشحن</th>
-                <th class="p-3">السائق</th>
-                <th class="p-3">تفاصيل التأكيد لكل مخزن</th>
-              </tr>
-            </thead>
-            <tbody id="wh-history-body"></tbody>
-          </table>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-lg text-[#1E3A5F]">✅ سجل التأكيدات المكتملة</h3>
+              <button onclick="exportWarehouseExcel()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-bold">
+                📥 تصدير شيت التأكيدات Excel
+              </button>
+            </div>
+
+            <!-- البحث السريع (متاح للجميع) -->
+            <input id="wh-search" type="text" oninput="renderWhHistory()" placeholder="🔍 ابحث برقم النقلة، اسم العميل، الهاتف، المحافظة، السائق، أو اسم المؤكّد..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+
+            <!-- فلاتر الفترة الزمنية -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+              <div>
+                <label class="block font-bold mb-1">من تاريخ</label>
+                <input id="wh-from-date" type="date" onchange="renderWhHistory()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold mb-1">إلى تاريخ</label>
+                <input id="wh-to-date" type="date" onchange="renderWhHistory()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold mb-1">أو شهر محدد</label>
+                <input id="wh-filter-month" type="month" onchange="renderWhHistory()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block font-bold mb-1">أو سنة محددة</label>
+                <input id="wh-filter-year" type="number" placeholder="مثال: 2026" oninput="renderWhHistory()" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-center" />
+              </div>
+            </div>
+
+            <!-- اختيار المخازن للشيت (يظهر للأونر والأدمن فقط) -->
+            <div id="wh-admin-filter-box" class="hidden bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <p class="text-xs font-bold text-[#1E3A5F] mb-2">تصفية / تصدير حسب المخزن (اترك الكل غير محدد لعرض جميع المخازن):</p>
+              <div class="flex flex-wrap gap-3 text-xs">
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="wh-exp-filter" value="مخزن عام" onchange="renderWhHistory()" class="w-4 h-4 accent-teal-600" /> مخزن عام</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="wh-exp-filter" value="مخزن منتج تام" onchange="renderWhHistory()" class="w-4 h-4 accent-teal-600" /> مخزن منتج تام</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="wh-exp-filter" value="مخزن اصول و مستلزمات" onchange="renderWhHistory()" class="w-4 h-4 accent-teal-600" /> مخزن اصول و مستلزمات</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="wh-exp-filter" value="أخرى" onchange="renderWhHistory()" class="w-4 h-4 accent-amber-600" /> أخرى</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-center border-collapse">
+              <thead>
+                <tr class="bg-[#1E3A5F] text-white">
+                  <th class="p-3">م</th>
+                  <th class="p-3">التاريخ</th>
+                  <th class="p-3">العميل</th>
+                  <th class="p-3">من ← إلى</th>
+                  <th class="p-3">عدد العربيات</th>
+                  <th class="p-3">العنوان والشحنة</th>
+                  <th class="p-3">شركة الشحن</th>
+                  <th class="p-3">السائق</th>
+                  <th class="p-3">تفاصيل التأكيد واسم المؤكّد</th>
+                </tr>
+              </thead>
+              <tbody id="wh-history-body"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -236,6 +286,10 @@
               <input id="f-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
             </div>
             <div>
+              <label class="block text-sm font-semibold mb-1">عدد العربيات *</label>
+              <input id="f-cars-count" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" />
+            </div>
+            <div class="md:col-span-2">
               <label class="block text-sm font-semibold mb-1">المحافظة المسعّرة (تحدد السعر) *</label>
               <select id="f-gov" onchange="onGovChange()" class="w-full px-3 py-2 rounded-xl border border-teal-400 bg-teal-50/40 font-semibold"></select>
             </div>
@@ -351,7 +405,7 @@
             <thead>
               <tr class="bg-[#1E3A5F] text-white">
                 <th class="p-3"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
-                <th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3">العميل والهاتف</th><th class="p-3">من ← إلى</th><th class="p-3">العنوان وتفاصيل الشحنة</th>
+                <th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3">العميل والهاتف</th><th class="p-3">من ← إلى</th><th class="p-3">عدد العربيات</th><th class="p-3">العنوان وتفاصيل الشحنة</th>
                 <th class="p-3">المحافظة المسعّرة</th><th class="p-3">الشركة</th><th class="p-3">التكلفة</th><th class="p-3">السائق</th><th class="p-3">تأكيد المخازن</th><th class="p-3">الحالة</th><th class="p-3">إجراء</th>
               </tr>
             </thead>
@@ -430,7 +484,7 @@
 
       <!-- تبويب الإعدادات -->
       <section id="tab-settings" class="tab-section hidden space-y-6">
-        <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والمستخدمين</h2>
+        <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والعملاء والمستخدمين</h2>
         
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة شركة شحن جديدة</h3>
@@ -446,6 +500,39 @@
             <input id="s-gov-name" type="text" placeholder="اسم المحافظة" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
             <input id="s-gov-price" type="number" placeholder="السعر" class="w-32 px-3 py-2 rounded-xl border border-slate-300 text-center" />
             <button onclick="saveGovPrice()" class="bg-blue-600 text-white px-5 py-2 rounded-xl font-bold">حفظ السعر</button>
+          </div>
+        </div>
+
+        <!-- قسم إدارة العملاء (عرض + بحث + إضافة/تعديل + حذف) -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-[#1E3A5F] mb-1">👥 إدارة العملاء وأرقام الهواتف</h3>
+          <p class="text-xs text-slate-500 mb-4">يمكنك إضافة عميل جديد، تعديل أرقام هواتفه، أو حذفه من قائمة الاقتراحات التلقائية.</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3">
+            <input id="s-cust-name" type="text" placeholder="اسم العميل *" class="px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="s-cust-phone1" type="tel" dir="ltr" placeholder="رقم الهاتف 1 *" class="px-3 py-2 rounded-xl border border-slate-300 text-left" />
+            <input id="s-cust-phone2" type="tel" dir="ltr" placeholder="رقم الهاتف 2 (اختياري)" class="px-3 py-2 rounded-xl border border-slate-300 text-left" />
+          </div>
+          <input type="hidden" id="s-cust-id" />
+          <div class="flex flex-wrap gap-2 mb-4">
+            <button onclick="saveCustomerFromSettings()" id="s-cust-save-btn" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl font-bold text-sm">💾 حفظ العميل</button>
+            <button onclick="resetCustomerForm()" id="s-cust-cancel-btn" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-bold text-sm">إلغاء التعديل</button>
+          </div>
+
+          <input id="s-cust-search" type="text" oninput="renderCustomersSettingsList()" placeholder="🔍 ابحث باسم العميل أو رقم الهاتف..." class="w-full px-3 py-2 rounded-xl border border-slate-300 mb-3 text-sm" />
+
+          <div class="overflow-x-auto max-h-80 overflow-y-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-sm text-center border-collapse">
+              <thead class="bg-slate-100 text-[#1E3A5F] sticky top-0">
+                <tr>
+                  <th class="p-2.5 border-b">اسم العميل</th>
+                  <th class="p-2.5 border-b">هاتف 1</th>
+                  <th class="p-2.5 border-b">هاتف 2</th>
+                  <th class="p-2.5 border-b">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="settings-customers-body"></tbody>
+            </table>
           </div>
         </div>
 
@@ -551,7 +638,8 @@
       <input type="hidden" id="e-id" />
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div><label class="block text-xs font-bold mb-1">التاريخ</label><input id="e-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-        <div><label class="block text-xs font-bold mb-1">المحافظة المسعّرة</label><select id="e-gov" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-xs font-bold mb-1">عدد العربيات</label><input id="e-cars-count" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" /></div>
+        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">المحافظة المسعّرة</label><select id="e-gov" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select></div>
         <div><label class="block text-xs font-bold mb-1">اسم العميل</label><input id="e-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('e')" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
         <div><label class="block text-xs font-bold mb-1">رقم الهاتف 1</label><input id="e-phone1" type="tel" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" /></div>
         <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">رقم الهاتف 2</label><input id="e-phone2" type="tel" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" /></div>
@@ -616,8 +704,6 @@
       "قنا", "شمال سيناء", "سوهاج"
     ];
 
-    const ALL_WAREHOUSES = ["مخزن عام", "مخزن منتج تام", "مخزن اصول و مستلزمات", "أخرى"];
-
     const DEFAULT_ADMIN_PERMS = {
       requests: true, register: true, dashboard: true,
       log: true, monthly: true, annual: true, settings: false, manage_users: false
@@ -662,12 +748,19 @@
       return !!p[key];
     }
 
-    // المخازن التي يستطيع المستخدم الحالي تأكيدها
+    function getUserAllowedWarehouses() {
+      if (!currentUser) return [];
+      if (currentUser.role === "owner" || currentUser.role === "admin") {
+        return ["مخزن عام", "مخزن منتج تام", "مخزن اصول و مستلزمات", "أخرى"];
+      }
+      return (currentUser.permissions && Array.isArray(currentUser.permissions.warehouses))
+        ? currentUser.permissions.warehouses : [];
+    }
+
     function getMyConfirmableWarehouses(trip) {
       const whs = Array.isArray(trip.warehouses) ? trip.warehouses : [];
       if (!whs.length || !currentUser) return [];
       if (currentUser.role === "owner" || currentUser.role === "admin") {
-        // الأونر والأدمن مسؤولان عن تأكيد "أخرى" فقط (إشعار أخرى يوجه لهما)
         return whs.includes("أخرى") ? ["أخرى"] : [];
       }
       if (currentUser.role === "user" && hasUserPerm("u_warehouse")) {
@@ -686,6 +779,23 @@
         const c = confs[w];
         if (c) {
           return `<div class="inline-block m-0.5 bg-teal-100 text-teal-800 px-2 py-0.5 rounded-lg text-[11px] font-bold" title="${c.notes || ''} (${c.by || ''})">✅ ${w}: ${c.action}</div>`;
+        }
+        return `<div class="inline-block m-0.5 bg-amber-100 text-amber-800 px-2 py-0.5 rounded-lg text-[11px] font-bold">⏳ ${w}</div>`;
+      }).join("");
+    }
+
+    function renderWarehouseBadgesDetailed(t, onlyWarehouses = null) {
+      const whs = Array.isArray(t.warehouses) ? t.warehouses : [];
+      const confs = (t.warehouse_confirmations && typeof t.warehouse_confirmations === "object") ? t.warehouse_confirmations : {};
+      const list = onlyWarehouses ? whs.filter(w => onlyWarehouses.includes(w)) : whs;
+      if (!list.length) return `<span class="text-xs text-slate-400">غير محدد</span>`;
+      return list.map(w => {
+        const c = confs[w];
+        if (c) {
+          return `<div class="bg-teal-50 border border-teal-200 text-teal-900 px-2 py-1 rounded-lg text-[11px] text-right my-1">
+            <b>✅ ${w} (${c.action})</b> — بواسطة: <b class="text-[#1E3A5F]">${c.by || "-"}</b>
+            ${c.notes ? `<div class="text-slate-600">ملاحظة: ${c.notes}</div>` : ""}
+          </div>`;
         }
         return `<div class="inline-block m-0.5 bg-amber-100 text-amber-800 px-2 py-0.5 rounded-lg text-[11px] font-bold">⏳ ${w}</div>`;
       }).join("");
@@ -730,6 +840,8 @@
     let currentUnpaidTrips = [];
     let pendingRequests = [];
     let whTripsCache = [];
+    let whHistoryCache = [];
+    let whFilteredForExport = [];
     let allUsersCache = [];
     let annualChartInstance = null;
     let lastAnnualRows = [];
@@ -761,7 +873,6 @@
 
       document.getElementById("nav-user-request").classList.toggle("hidden", !hasUserPerm("u_request"));
       document.getElementById("nav-user-history").classList.toggle("hidden", !hasUserPerm("u_history"));
-      // تبويب المخازن ظاهر ليوسر المخزن + الأونر + الأدمن (لتأكيد شحنات "أخرى")
       const showWhTab = isWhUser || user.role === "owner" || user.role === "admin";
       document.getElementById("nav-warehouse").classList.toggle("hidden", !showWhTab);
 
@@ -839,7 +950,10 @@
       if (name === "log") loadLog();
       if (name === "monthly") loadMonthly();
       if (name === "annual") loadAnnualReport();
-      if (name === "settings" && currentUser && currentUser.role === "owner") loadUsersList();
+      if (name === "settings") {
+        loadCustomers().then(renderCustomersSettingsList);
+        if (currentUser && currentUser.role === "owner") loadUsersList();
+      }
     }
 
     async function checkNotifications() {
@@ -873,7 +987,6 @@
         }
       }
 
-      // إشعار المخازن (ليوسر المخزن حسب مخازنه، وللأونر/الأدمن لشحنات "أخرى")
       if (hasUserPerm("u_warehouse") || currentUser.role === "owner" || currentUser.role === "admin") {
         const { data: whData } = await db.from("trips")
           .select("id,warehouses,warehouse_confirmations")
@@ -921,6 +1034,77 @@
       await loadCustomers();
     }
 
+    function renderCustomersSettingsList() {
+      const tbody = document.getElementById("settings-customers-body");
+      if (!tbody) return;
+      const q = (document.getElementById("s-cust-search")?.value || "").trim().toLowerCase();
+      const filtered = customersCache.filter(c =>
+        (c.name || "").toLowerCase().includes(q) ||
+        (c.phone1 || "").includes(q) ||
+        (c.phone2 || "").includes(q)
+      );
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-slate-400 font-semibold">لا يوجد عملاء مطابقون</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(c => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-2.5 font-bold text-[#1E3A5F]">${c.name}</td>
+          <td class="p-2.5" dir="ltr">${c.phone1 || "-"}</td>
+          <td class="p-2.5" dir="ltr">${c.phone2 || "-"}</td>
+          <td class="p-2.5 whitespace-nowrap space-x-2 space-x-reverse">
+            <button onclick="editCustomerFromSettings(${c.id})" class="text-blue-600 hover:underline font-bold text-xs">✏️ تعديل</button>
+            <button onclick="deleteCustomerFromSettings(${c.id}, '${c.name.replace(/'/g, "\\'")}')" class="text-red-600 hover:underline font-bold text-xs">🗑️ حذف</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function saveCustomerFromSettings() {
+      const id = document.getElementById("s-cust-id").value;
+      const name = document.getElementById("s-cust-name").value.trim();
+      const phone1 = document.getElementById("s-cust-phone1").value.trim();
+      const phone2 = document.getElementById("s-cust-phone2").value.trim();
+      if (!name || !phone1) return alert("يرجى إدخال اسم العميل ورقم الهاتف 1");
+      let error;
+      if (id) ({ error } = await db.from("customers").update({ name, phone1, phone2 }).eq("id", Number(id)));
+      else ({ error } = await db.from("customers").upsert([{ name, phone1, phone2 }], { onConflict: "name" }));
+      if (error) return alert("خطأ في حفظ العميل: " + error.message);
+      resetCustomerForm();
+      await loadCustomers();
+      renderCustomersSettingsList();
+      showToast(`✅ تم حفظ بيانات العميل (${name})`, "bg-teal-600");
+    }
+
+    function editCustomerFromSettings(id) {
+      const c = customersCache.find(x => x.id === id); if (!c) return;
+      document.getElementById("s-cust-id").value = c.id;
+      document.getElementById("s-cust-name").value = c.name || "";
+      document.getElementById("s-cust-phone1").value = c.phone1 || "";
+      document.getElementById("s-cust-phone2").value = c.phone2 || "";
+      document.getElementById("s-cust-save-btn").textContent = "💾 تحديث العميل";
+      document.getElementById("s-cust-cancel-btn").classList.remove("hidden");
+      document.getElementById("s-cust-name").focus();
+    }
+
+    function resetCustomerForm() {
+      document.getElementById("s-cust-id").value = "";
+      document.getElementById("s-cust-name").value = "";
+      document.getElementById("s-cust-phone1").value = "";
+      document.getElementById("s-cust-phone2").value = "";
+      document.getElementById("s-cust-save-btn").textContent = "💾 حفظ العميل";
+      document.getElementById("s-cust-cancel-btn").classList.add("hidden");
+    }
+
+    async function deleteCustomerFromSettings(id, name) {
+      if (!confirm(`هل تريد حذف العميل "${name}"؟`)) return;
+      const { error } = await db.from("customers").delete().eq("id", id);
+      if (error) return alert("خطأ في الحذف: " + error.message);
+      await loadCustomers();
+      renderCustomersSettingsList();
+      showToast(`🗑️ تم حذف العميل (${name})`, "bg-red-600");
+    }
+
     async function loadDropdowns() {
       const { data: govs } = await db.from("governorates").select("*").order("id");
       const { data: comps } = await db.from("companies").select("*").order("id");
@@ -951,9 +1135,10 @@
     function onGovChange() { document.getElementById("f-cost").value = govMap[document.getElementById("f-gov").value] ?? 0; }
     function onConfirmGovChange() { document.getElementById("cr-cost").value = govMap[document.getElementById("cr-gov").value] ?? 0; }
 
-    // إرسال طلب نقلة جديدة من اليوسر
+    // طلب نقلة جديدة من اليوسر
     async function submitUserRequest() {
       const trip_date = document.getElementById("u-date").value || getLocalToday();
+      const cars_count = Math.max(1, parseInt(document.getElementById("u-cars-count").value || 1, 10));
       const from_gov = document.getElementById("u-from-gov").value;
       const to_gov = document.getElementById("u-to-gov").value;
       const warehouses = getCheckedValues("u-wh");
@@ -971,7 +1156,7 @@
 
       const [year, month] = trip_date.split("-").map(Number);
       const { error } = await db.from("trips").insert([{
-        trip_date, from_gov, to_gov, warehouses, warehouse_confirmations: {},
+        trip_date, cars_count, from_gov, to_gov, warehouses, warehouse_confirmations: {},
         route, location_url, customer_name, phone1, phone2, shipment_details,
         governorate: "قيد التسعير", company: "قيد التحديد", cost: 0, driver: "", notes,
         year, month, status: "Unpaid (Credit)", requested_by: currentUser.username,
@@ -981,6 +1166,7 @@
       if (error) return alert("خطأ في إرسال الطلب: " + error.message);
       await ensureCustomerExists(customer_name, phone1, phone2);
 
+      document.getElementById("u-cars-count").value = 1;
       document.getElementById("u-from-gov").value = "";
       document.getElementById("u-to-gov").value = "";
       setCheckedValues("u-wh", []);
@@ -997,7 +1183,7 @@
 
     async function loadUserHistory() {
       const { data } = await db.from("trips")
-        .select("id,trip_date,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,warehouses,warehouse_confirmations,route,location_url,company,driver,request_status,reject_reason")
+        .select("id,trip_date,cars_count,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,warehouses,warehouse_confirmations,route,location_url,company,driver,request_status,reject_reason")
         .eq("requested_by", currentUser.username).order("id", { ascending: false });
       const tbody = document.getElementById("user-history-body"); tbody.innerHTML = "";
       (data || []).forEach(t => {
@@ -1011,6 +1197,7 @@
             <td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td>
             <td class="p-3 text-right"><div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div><div class="text-xs text-slate-500" dir="ltr">${t.phone1 || ""}</div></td>
             <td class="p-3 font-semibold">${formatRouteSpan(t)}</td>
+            <td class="p-3 font-bold text-blue-700">${t.cars_count || 1}</td>
             <td class="p-3">${renderWarehouseBadges(t)}</td>
             <td class="p-3 text-right"><div>${t.route}</div>${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}${locationLink(t.location_url)}</td>
             <td class="p-3 font-semibold">${t.company}</td><td class="p-3">${t.driver || "-"}</td><td class="p-3">${reqBadge}</td>
@@ -1019,23 +1206,23 @@
       document.getElementById("user-notif-badge").classList.add("hidden");
     }
 
-    // لوحة المخازن متعددة المخازن (كل مخزن يؤكد نصيبه مستقلاً، و"أخرى" للأونر/الأدمن)
+    // لوحة المخازن
     async function loadWarehouse() {
       const { data, error } = await db.from("trips")
-        .select("id,trip_date,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,warehouses,warehouse_confirmations,route,location_url,company,driver,notes,request_status,warehouse_confirmed")
+        .select("id,trip_date,cars_count,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,warehouses,warehouse_confirmations,route,location_url,company,driver,notes,request_status,warehouse_confirmed")
         .neq("request_status", "rejected").order("id", { ascending: false });
       if (error) return alert("خطأ في تحميل بيانات المخازن: " + error.message);
 
       whTripsCache = data || [];
       const pendingItems = [];
-      const historyItems = [];
+      whHistoryCache = [];
 
       whTripsCache.forEach(t => {
         const myWhs = getMyConfirmableWarehouses(t);
         const confs = (t.warehouse_confirmations && typeof t.warehouse_confirmations === "object") ? t.warehouse_confirmations : {};
         const unconfirmedMine = myWhs.filter(w => !confs[w]);
         if (unconfirmedMine.length > 0) pendingItems.push({ trip: t, pendingWhs: unconfirmedMine });
-        if (Object.keys(confs).length > 0) historyItems.push(t);
+        if (Object.keys(confs).length > 0) whHistoryCache.push(t);
       });
 
       const pendingBox = document.getElementById("wh-pending-list");
@@ -1046,7 +1233,10 @@
           <div class="bg-white p-5 rounded-2xl shadow-sm border border-amber-200 space-y-2">
             <div class="flex items-center justify-between">
               <span class="font-bold text-[#1E3A5F]">نقلة رقم #${t.id}</span>
-              <span class="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded-lg">${t.trip_date}</span>
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded-lg">🚚 ${t.cars_count || 1} عربية</span>
+                <span class="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded-lg">${t.trip_date}</span>
+              </div>
             </div>
             <div class="flex flex-wrap gap-1">${renderWarehouseBadges(t)}</div>
             <p class="text-sm"><b>العميل:</b> ${t.customer_name || "-"} — <span dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</span></p>
@@ -1070,23 +1260,100 @@
         `).join("");
       }
 
-      const tbody = document.getElementById("wh-history-body"); tbody.innerHTML = "";
-      historyItems.forEach(t => {
-        tbody.innerHTML += `
-          <tr class="border-b hover:bg-slate-50">
-            <td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td>
-            <td class="p-3 font-bold text-[#1E3A5F]">${t.customer_name || "-"}</td>
-            <td class="p-3 font-semibold">${formatRouteSpan(t)}</td>
-            <td class="p-3 text-right"><div>${t.route}</div>${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}${locationLink(t.location_url)}</td>
-            <td class="p-3">${t.company || "-"}</td><td class="p-3">${t.driver || "-"}</td>
-            <td class="p-3 text-right">${renderWarehouseBadges(t)}</td>
-          </tr>`;
-      });
+      renderWhHistory();
 
       const whBadge = document.getElementById("wh-notif-badge");
       whBadge.textContent = pendingItems.length;
       whBadge.classList.toggle("hidden", pendingItems.length === 0);
       lastWhPendingCount = pendingItems.length;
+    }
+
+    function renderWhHistory() {
+      const isAdminOrOwner = currentUser && (currentUser.role === "owner" || currentUser.role === "admin");
+      const filterBox = document.getElementById("wh-admin-filter-box");
+      if (filterBox) filterBox.classList.toggle("hidden", !isAdminOrOwner);
+
+      const q = (document.getElementById("wh-search")?.value || "").trim().toLowerCase();
+      const fromDate = document.getElementById("wh-from-date")?.value || "";
+      const toDate = document.getElementById("wh-to-date")?.value || "";
+      const filterMonth = document.getElementById("wh-filter-month")?.value || "";
+      const filterYear = (document.getElementById("wh-filter-year")?.value || "").trim();
+      const selectedWhs = isAdminOrOwner ? getCheckedValues("wh-exp-filter") : getUserAllowedWarehouses();
+
+      whFilteredForExport = [];
+      const tbody = document.getElementById("wh-history-body");
+      tbody.innerHTML = "";
+
+      whHistoryCache.forEach(t => {
+        const confs = (t.warehouse_confirmations && typeof t.warehouse_confirmations === "object") ? t.warehouse_confirmations : {};
+        const confirmedWhNames = Object.keys(confs);
+        if (!confirmedWhNames.length) return;
+
+        let relevantWhs = confirmedWhNames;
+        if (!isAdminOrOwner) {
+          relevantWhs = confirmedWhNames.filter(w => selectedWhs.includes(w));
+          if (!relevantWhs.length) return;
+        } else if (selectedWhs.length > 0) {
+          relevantWhs = confirmedWhNames.filter(w => selectedWhs.includes(w));
+          if (!relevantWhs.length) return;
+        }
+
+        const tripDate = t.trip_date || "";
+        if (fromDate && tripDate < fromDate) return;
+        if (toDate && tripDate > toDate) return;
+        if (filterMonth && !tripDate.startsWith(filterMonth)) return;
+        if (filterYear && !tripDate.startsWith(filterYear + "-")) return;
+
+        const confirmersText = relevantWhs.map(w => `${w} ${confs[w]?.by || ""} ${confs[w]?.action || ""} ${confs[w]?.notes || ""}`).join(" ");
+        const haystack = `${t.id} ${t.trip_date} ${t.customer_name || ""} ${t.phone1 || ""} ${t.phone2 || ""} ${t.from_gov || ""} ${t.to_gov || ""} ${t.route || ""} ${t.company || ""} ${t.driver || ""} ${confirmersText}`.toLowerCase();
+        if (q && !haystack.includes(q)) return;
+
+        whFilteredForExport.push({ trip: t, relevantWhs });
+
+        tbody.innerHTML += `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3">${t.id}</td>
+            <td class="p-3">${t.trip_date}</td>
+            <td class="p-3 font-bold text-[#1E3A5F]">${t.customer_name || "-"}</td>
+            <td class="p-3 font-semibold">${formatRouteSpan(t)}</td>
+            <td class="p-3 font-bold text-blue-700">${t.cars_count || 1}</td>
+            <td class="p-3 text-right">
+              <div>${t.route}</div>
+              ${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}
+              ${locationLink(t.location_url)}
+            </td>
+            <td class="p-3">${t.company || "-"}</td>
+            <td class="p-3">${t.driver || "-"}</td>
+            <td class="p-3 text-right">${renderWarehouseBadgesDetailed(t, isAdminOrOwner && selectedWhs.length === 0 ? null : relevantWhs)}</td>
+          </tr>`;
+      });
+
+      if (!whFilteredForExport.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-slate-400 font-bold">لا توجد تأكيدات مطابقة للفترة أو البحث المحدد</td></tr>`;
+      }
+    }
+
+    function exportWarehouseExcel() {
+      if (!whFilteredForExport.length) return alert("لا توجد بيانات لتصديرها حسب الفلاتر الحالية.");
+      const rows = [];
+      whFilteredForExport.forEach(({ trip: t, relevantWhs }) => {
+        const confs = t.warehouse_confirmations || {};
+        relevantWhs.forEach(w => {
+          const c = confs[w] || {};
+          rows.push({
+            "رقم النقلة": t.id, "التاريخ": t.trip_date, "اسم العميل": t.customer_name || "",
+            "هاتف 1": t.phone1 || "", "من محافظة": t.from_gov || "", "إلى محافظة": t.to_gov || "",
+            "عدد العربيات": t.cars_count || 1, "العنوان": t.route || "",
+            "تفاصيل الشحنة": t.shipment_details || "", "شركة الشحن": t.company || "",
+            "السائق": t.driver || "", "المخزن": w, "حالة التأكيد": c.action || "",
+            "ملاحظة الحمولة": c.notes || "", "المؤكّد بواسطة": c.by || ""
+          });
+        });
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "تأكيدات المخازن");
+      XLSX.writeFile(wb, `warehouse_confirmations_${getLocalToday()}.xlsx`);
     }
 
     function openWhModal(id, whName, action) {
@@ -1096,7 +1363,7 @@
       document.getElementById("wh-action").value = action;
       document.getElementById("wh-id-label").textContent = t.id;
       document.getElementById("wh-name-label").textContent = whName;
-      document.getElementById("wh-info").textContent = `${action} (${whName}) — ${formatRouteSpan(t)} | العميل: ${t.customer_name || "-"} | الشحنة: ${t.shipment_details || "-"}`;
+      document.getElementById("wh-info").textContent = `${action} (${whName}) — ${formatRouteSpan(t)} | عدد العربيات: ${t.cars_count || 1} | العميل: ${t.customer_name || "-"}`;
       document.getElementById("wh-notes").value = "";
       document.getElementById("wh-submit-btn").textContent = `✅ تأكيد ${action}`;
       document.getElementById("wh-modal").classList.remove("hidden");
@@ -1110,8 +1377,7 @@
       const notes = document.getElementById("wh-notes").value.trim();
       if (!notes) return alert("يرجى كتابة ملاحظة بما تحتوي عليه الحمولة");
 
-      const trip = whTripsCache.find(x => x.id === id);
-      if (!trip) return;
+      const trip = whTripsCache.find(x => x.id === id); if (!trip) return;
       const whs = Array.isArray(trip.warehouses) ? trip.warehouses : [];
       const confs = (trip.warehouse_confirmations && typeof trip.warehouse_confirmations === "object") ? { ...trip.warehouse_confirmations } : {};
       confs[whName] = { action, notes, by: currentUser.username, at: new Date().toISOString() };
@@ -1145,7 +1411,10 @@
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-amber-200 space-y-2">
           <div class="flex items-center justify-between">
             <span class="font-bold text-[#1E3A5F]">طلب رقم #${t.id}</span>
-            <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg">من: ${t.requested_by || "user"}</span>
+            <div class="flex items-center gap-1.5">
+              <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded-lg">🚚 ${t.cars_count || 1} عربية</span>
+              <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg">من: ${t.requested_by || "user"}</span>
+            </div>
           </div>
           <div class="flex flex-wrap gap-1">${renderWarehouseBadges(t)}</div>
           <p class="text-sm"><b>التاريخ:</b> ${t.trip_date}</p>
@@ -1169,7 +1438,7 @@
       document.getElementById("cr-id-label").textContent = t.id;
       document.getElementById("cr-route-info").innerHTML = `
         <div><b>العميل:</b> ${t.customer_name || "-"} (${t.phone1 || ""})</div>
-        <div><b>من ← إلى:</b> ${formatRouteSpan(t)} (${t.trip_date})</div>
+        <div><b>من ← إلى:</b> ${formatRouteSpan(t)} | <b>عدد العربيات:</b> ${t.cars_count || 1}</div>
         <div><b>المخازن:</b> ${(t.warehouses || []).join("، ") || "-"}</div>
         <div><b>العنوان:</b> ${t.route}</div>
         <div><b>الشحنة:</b> ${t.shipment_details || "-"}</div>
@@ -1204,6 +1473,7 @@
 
     async function saveTrip() {
       const trip_date = document.getElementById("f-date").value || getLocalToday();
+      const cars_count = Math.max(1, parseInt(document.getElementById("f-cars-count").value || 1, 10));
       const from_gov = document.getElementById("f-from-gov").value;
       const to_gov = document.getElementById("f-to-gov").value;
       const warehouses = getCheckedValues("f-wh");
@@ -1225,7 +1495,7 @@
 
       const [year, month] = trip_date.split("-").map(Number);
       const { error } = await db.from("trips").insert([{
-        trip_date, from_gov, to_gov, warehouses, warehouse_confirmations: {},
+        trip_date, cars_count, from_gov, to_gov, warehouses, warehouse_confirmations: {},
         route, location_url, customer_name, phone1, phone2, shipment_details,
         governorate, company, cost, driver, notes, year, month, status: "Unpaid (Credit)",
         requested_by: currentUser.username, request_status: "confirmed", notified_user: true, warehouse_confirmed: false
@@ -1233,6 +1503,7 @@
       if (error) return alert("خطأ في الحفظ: " + error.message);
       await ensureCustomerExists(customer_name, phone1, phone2);
 
+      document.getElementById("f-cars-count").value = 1;
       document.getElementById("f-from-gov").value = "";
       document.getElementById("f-to-gov").value = "";
       setCheckedValues("f-wh", []);
@@ -1251,7 +1522,7 @@
     // استيراد Excel
     function downloadExcelTemplate() {
       const sample = [{
-        "التاريخ": getLocalToday(), "اسم العميل": "أحمد محمد", "هاتف 1": "01000000000", "هاتف 2": "",
+        "التاريخ": getLocalToday(), "عدد العربيات": 1, "اسم العميل": "أحمد محمد", "هاتف 1": "01000000000", "هاتف 2": "",
         "من محافظة": "الدقهلية", "إلى محافظة": "القاهرة", "المخازن": "مخزن عام,مخزن منتج تام",
         "خط السير": "العنوان بالتفصيل", "تفاصيل الشحنة": "10 كراتين", "المحافظة": "القاهرة",
         "شركة الشحن": "الحاج ادريس", "التكلفة": 6000, "السائق": "اسم السائق", "ملاحظات": "", "الحالة": "غير مدفوع (آجل)"
@@ -1283,7 +1554,9 @@
           const whStr = String(r["المخازن"] || r["warehouses"] || "").trim();
           const warehouses = whStr ? whStr.split(",").map(s => s.trim()).filter(Boolean) : ["أخرى"];
           return {
-            trip_date, warehouses, warehouse_confirmations: {},
+            trip_date,
+            cars_count: Math.max(1, parseInt(r["عدد العربيات"] || r["cars_count"] || 1, 10) || 1),
+            warehouses, warehouse_confirmations: {},
             customer_name: String(r["اسم العميل"] || "").trim(),
             phone1: String(r["هاتف 1"] || "").trim(),
             phone2: String(r["هاتف 2"] || "").trim(),
@@ -1341,6 +1614,7 @@
             <td class="p-2">${t.id}</td><td class="p-2">${t.trip_date}</td>
             <td class="p-2 text-right"><div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div><div class="text-xs text-slate-500" dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</div></td>
             <td class="p-2 font-semibold">${formatRouteSpan(t)}</td>
+            <td class="p-2 font-bold text-blue-700">${t.cars_count || 1}</td>
             <td class="p-2 text-right"><div>${t.route}</div>${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}${locationLink(t.location_url)}</td>
             <td class="p-2">${t.governorate}</td><td class="p-2">${t.company}</td><td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
             <td class="p-2">${t.driver || ""}</td><td class="p-2">${renderWarehouseBadges(t)}</td><td class="p-2">${badge}</td>
@@ -1377,6 +1651,7 @@
       document.getElementById("e-id").value = t.id;
       document.getElementById("e-id-label").textContent = t.id;
       document.getElementById("e-date").value = t.trip_date;
+      document.getElementById("e-cars-count").value = t.cars_count || 1;
       document.getElementById("e-gov").value = t.governorate;
       document.getElementById("e-customer-name").value = t.customer_name || "";
       document.getElementById("e-phone1").value = t.phone1 || "";
@@ -1405,7 +1680,9 @@
       const warehouses = getCheckedValues("e-wh");
       const [year, month] = trip_date.split("-").map(Number);
       await db.from("trips").update({
-        trip_date, governorate: document.getElementById("e-gov").value,
+        trip_date,
+        cars_count: Math.max(1, parseInt(document.getElementById("e-cars-count").value || 1, 10)),
+        governorate: document.getElementById("e-gov").value,
         customer_name, phone1, phone2, warehouses,
         from_gov: document.getElementById("e-from-gov").value,
         to_gov: document.getElementById("e-to-gov").value,
@@ -1463,13 +1740,13 @@
       closePayModal(); await loadMonthly();
       const rows = paidTrips.map(t => `<tr><td style="border:1px solid #cbd5e1;padding:8px">${t.id}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.trip_date}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.route}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.governorate}</td><td style="border:1px solid #cbd5e1;padding:8px">${Number(t.cost).toLocaleString()} ج.م</td></tr>`).join("");
       const win = window.open("", "_blank");
-      win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>إيصال #${insertedPay.id}</title><style>body{font-family:Tahoma,Arial;padding:30px;direction:rtl}.box{max-width:700px;margin:auto;border:2px solid #1E3A5F;padding:25px;border-radius:10px}table{width:100%;border-collapse:collapse;margin-top:12px;text-align:center}th{background:#1E3A5F;color:#fff;padding:8px;border:1px solid #cbd5e1}td.lbl{background:#f1f5f9;font-weight:bold;text-align:right;width:45%;padding:8px;border:1px solid #cbd5e1}@media print{.np{display:none}}</style></head><body><div class="box"><h2 style="text-align:center;color:#1E3A5F;margin:0">إيصال سداد دفعة</h2><p style="text-align:center">رقم الإيصال: <b>#${insertedPay.id}</b> | التاريخ: ${pay_date}</p><table><tr><td class="lbl">شركة الشحن</td><td style="border:1px solid #cbd5e1;padding:8px">${comp}</td></tr><tr><td class="lbl">المبلغ المدفوع</td><td style="border:1px solid #cbd5e1;padding:8px;color:#0D9488;font-weight:bold">${payAmount.toLocaleString()} ج.م</td></tr><tr><td class="lbl">المديونية المتبقية للشهر</td><td style="border:1px solid #cbd5e1;padding:8px;color:#DC2626;font-weight:bold">${remainingDebt.toLocaleString()} ج.م</td></tr></table><table><thead><tr><th>م</th><th>التاريخ</th><th>خط السير</th><th>المحافظة</th><th>التكلفة</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="padding:10px">المبلغ لم يكفِ لسداد نقلة كاملة</td></tr>'}</tbody></table><div style="display:flex;justify-content:space-between;margin-top:50px;padding-top:20px;border-top:1px dashed #cbd5e1;text-align:center"><div style="width:45%"><p style="font-weight:bold;color:#1E3A5F;margin-bottom:40px">توقيع شركة الشحن (${comp})</p><p style="border-top:1px solid #1E3A5F;padding-top:6px;font-size:13px">الاسم والتوقيع / الختم</p></div><div style="width:45%"><p style="font-weight:bold;color:#1E3A5F;margin-bottom:40px">توقيع المسئول</p><p style="border-top:1px solid #1E3A5F;padding-top:6px;font-size:13px">عبد الرحمن زين</p></div></div><div class="np" style="text-align:center;margin-top:20px"><button onclick="window.print()" style="background:#1E3A5F;color:#fff;border:none;padding:10px 25px;border-radius:6px;cursor:pointer">طباعة / حفظ PDF</button></div></div></body></html>`);
+      win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>إيصال #${insertedPay.id}</title><style>body{font-family:Tahoma,Arial;padding:30px;direction:rtl}.box{max-width:780px;margin:auto;border:2px solid #1E3A5F;padding:25px;border-radius:10px}table{width:100%;border-collapse:collapse;margin-top:12px;text-align:center}th{background:#1E3A5F;color:#fff;padding:8px;border:1px solid #cbd5e1}td.lbl{background:#f1f5f9;font-weight:bold;text-align:right;width:45%;padding:8px;border:1px solid #cbd5e1}@media print{.np{display:none}}</style></head><body><div class="box"><h2 style="text-align:center;color:#1E3A5F;margin:0">إيصال سداد دفعة</h2><p style="text-align:center">رقم الإيصال: <b>#${insertedPay.id}</b> | التاريخ: ${pay_date}</p><table><tr><td class="lbl">شركة الشحن</td><td style="border:1px solid #cbd5e1;padding:8px">${comp}</td></tr><tr><td class="lbl">المبلغ المدفوع</td><td style="border:1px solid #cbd5e1;padding:8px;color:#0D9488;font-weight:bold">${payAmount.toLocaleString()} ج.م</td></tr><tr><td class="lbl">المديونية المتبقية للشهر</td><td style="border:1px solid #cbd5e1;padding:8px;color:#DC2626;font-weight:bold">${remainingDebt.toLocaleString()} ج.م</td></tr></table><table><thead><tr><th>م</th><th>التاريخ</th><th>خط السير</th><th>المحافظة</th><th>التكلفة</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="padding:10px">المبلغ لم يكفِ لسداد نقلة كاملة</td></tr>'}</tbody></table><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:50px;padding-top:20px;border-top:1px dashed #cbd5e1;text-align:center;font-size:12px"><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم المشتريات</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم الحسابات</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم المخازن</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">مسؤول الحركة</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">عبد الرحمن زين</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">شركة الشحن (${comp})</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع / الختم</p></div></div><div class="np" style="text-align:center;margin-top:20px"><button onclick="window.print()" style="background:#1E3A5F;color:#fff;border:none;padding:10px 25px;border-radius:6px;cursor:pointer">طباعة / حفظ PDF</button></div></div></body></html>`);
       win.document.close();
     }
 
     async function exportMonthlyExcel() {
       const y = Number(document.getElementById("m-year").value), m = Number(document.getElementById("m-month").value), comp = document.getElementById("m-comp").value;
-      const { data } = await db.from("trips").select("id,trip_date,customer_name,phone1,phone2,from_gov,to_gov,route,shipment_details,governorate,company,cost,driver,notes,status").eq("year", y).eq("month", m).eq("company", comp).eq("request_status", "confirmed");
+      const { data } = await db.from("trips").select("id,trip_date,cars_count,customer_name,phone1,phone2,from_gov,to_gov,route,shipment_details,governorate,company,cost,driver,notes,status").eq("year", y).eq("month", m).eq("company", comp).eq("request_status", "confirmed");
       const ws = XLSX.utils.json_to_sheet((data || []).map(r => ({ ...r, status: formatStatus(r.status) })));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`); XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
     }
