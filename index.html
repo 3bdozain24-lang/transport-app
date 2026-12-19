@@ -1734,6 +1734,7 @@
 
             let company = String(r["شركة الشحن"] || r["المورد"] || r["company"] || "غير محدد").trim();
             if (company === "ادريس") company = "الحاج ادريس";
+            if (company === "خباره" || company === "خارة" || company === "عبدالله خباره") company = "عبدالله خباره";
             if (company && company !== "غير محدد" && company !== "قيد التحديد") {
               newCompanies.add(company);
             }
