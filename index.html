@@ -211,10 +211,8 @@
               </button>
             </div>
 
-            <!-- البحث السريع (متاح للجميع) -->
             <input id="wh-search" type="text" oninput="renderWhHistory()" placeholder="🔍 ابحث برقم النقلة، اسم العميل، الهاتف، المحافظة، السائق، أو اسم المؤكّد..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
 
-            <!-- فلاتر الفترة الزمنية -->
             <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
               <div>
                 <label class="block font-bold mb-1">من تاريخ</label>
@@ -234,7 +232,6 @@
               </div>
             </div>
 
-            <!-- اختيار المخازن للشيت (يظهر للأونر والأدمن فقط) -->
             <div id="wh-admin-filter-box" class="hidden bg-slate-50 p-3 rounded-xl border border-slate-200">
               <p class="text-xs font-bold text-[#1E3A5F] mb-2">تصفية / تصدير حسب المخزن (اترك الكل غير محدد لعرض جميع المخازن):</p>
               <div class="flex flex-wrap gap-3 text-xs">
@@ -286,11 +283,11 @@
               <input id="f-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
             </div>
             <div>
-              <label class="block text-sm font-semibold mb-1">عدد العربيات *</label>
-              <input id="f-cars-count" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" />
+              <label class="block text-sm font-semibold mb-1">عدد العربيات * (يضرب في السعر تلقائياً)</label>
+              <input id="f-cars-count" type="number" min="1" value="1" oninput="onGovChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" />
             </div>
             <div class="md:col-span-2">
-              <label class="block text-sm font-semibold mb-1">المحافظة المسعّرة (تحدد السعر) *</label>
+              <label class="block text-sm font-semibold mb-1">المحافظة المسعّرة (سعر العربية الواحدة) *</label>
               <select id="f-gov" onchange="onGovChange()" class="w-full px-3 py-2 rounded-xl border border-teal-400 bg-teal-50/40 font-semibold"></select>
             </div>
             <div>
@@ -339,7 +336,7 @@
               <select id="f-comp" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
             </div>
             <div>
-              <label class="block text-sm font-semibold mb-1">تكلفة النقل (ج.م)</label>
+              <label class="block text-sm font-semibold mb-1">إجمالي تكلفة النقل (ج.م)</label>
               <input id="f-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-[#1E3A5F]" />
             </div>
             <div>
@@ -431,7 +428,7 @@
             <thead>
               <tr class="bg-[#1E3A5F] text-white">
                 <th class="p-3"><input type="checkbox" id="monthly-select-all" onchange="toggleSelectAll('monthly', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
-                <th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3">العميل</th><th class="p-3">العنوان</th><th class="p-3">المحافظة</th><th class="p-3">التكلفة</th><th class="p-3">السائق</th><th class="p-3">الحالة</th>
+                <th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3">العميل</th><th class="p-3">العنوان</th><th class="p-3">المحافظة</th><th class="p-3">عدد العربيات</th><th class="p-3">التكلفة</th><th class="p-3">السائق</th><th class="p-3">الحالة</th>
               </tr>
             </thead>
             <tbody id="monthly-table-body"></tbody>
@@ -495,7 +492,7 @@
         </div>
 
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة / تعديل سعر محافظة (للتسعير عند الأونر فقط)</h3>
+          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة / تعديل سعر محافظة (سعر العربية الواحدة)</h3>
           <div class="flex flex-wrap gap-2">
             <input id="s-gov-name" type="text" placeholder="اسم المحافظة" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
             <input id="s-gov-price" type="number" placeholder="السعر" class="w-32 px-3 py-2 rounded-xl border border-slate-300 text-center" />
@@ -503,7 +500,7 @@
           </div>
         </div>
 
-        <!-- قسم إدارة العملاء (عرض + بحث + إضافة/تعديل + حذف) -->
+        <!-- قسم إدارة العملاء -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-[#1E3A5F] mb-1">👥 إدارة العملاء وأرقام الهواتف</h3>
           <p class="text-xs text-slate-500 mb-4">يمكنك إضافة عميل جديد، تعديل أرقام هواتفه، أو حذفه من قائمة الاقتراحات التلقائية.</p>
@@ -536,7 +533,7 @@
           </div>
         </div>
 
-        <!-- قسم إدارة المستخدمين والصلاحيات وتعيين المخازن (للأونر فقط) -->
+        <!-- قسم إدارة المستخدمين والصلاحيات -->
         <div id="owner-users-panel" class="hidden bg-white p-5 rounded-2xl shadow-sm border-2 border-amber-400">
           <h3 class="font-bold text-[#1E3A5F] mb-1">👑 إدارة المستخدمين وتحديد المخزن لكل يوسر</h3>
           <p class="text-xs text-slate-500 mb-4">عيّن لكل يوسر مخزن واحداً أو أكثر من المخازن الثلاثة لتصله إشعارات الشحنات الخاصة به.</p>
@@ -592,7 +589,7 @@
     </main>
   </div>
 
-  <!-- نافذة تأكيد مخزن محدد (تحميل / تفريغ) -->
+  <!-- نافذة تأكيد مخزن محدد -->
   <div id="wh-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md">
       <h3 class="text-xl font-bold text-[#1E3A5F] mb-1">🏭 تأكيد <span id="wh-name-label" class="text-teal-700"></span></h3>
@@ -619,9 +616,9 @@
       <div id="cr-route-info" class="text-xs text-slate-700 bg-slate-50 p-3 rounded-xl mb-4 space-y-1"></div>
       <input type="hidden" id="cr-id" />
       <div class="space-y-3">
-        <div><label class="block text-sm font-semibold mb-1">المحافظة المسعّرة (لتحديد السعر) *</label><select id="cr-gov" onchange="onConfirmGovChange()" class="w-full px-3 py-2 rounded-xl border border-teal-400 bg-teal-50/40 font-semibold"></select></div>
+        <div><label class="block text-sm font-semibold mb-1">المحافظة المسعّرة (سعر العربية × عدد العربيات) *</label><select id="cr-gov" onchange="onConfirmGovChange()" class="w-full px-3 py-2 rounded-xl border border-teal-400 bg-teal-50/40 font-semibold"></select></div>
         <div><label class="block text-sm font-semibold mb-1">شركة الشحن</label><select id="cr-comp" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select></div>
-        <div><label class="block text-sm font-semibold mb-1">تكلفة النقل (ج.م)</label><input id="cr-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-[#1E3A5F]" /></div>
+        <div><label class="block text-sm font-semibold mb-1">إجمالي تكلفة النقل (ج.م)</label><input id="cr-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-[#1E3A5F]" /></div>
         <div><label class="block text-sm font-semibold mb-1">اسم السائق</label><input id="cr-driver" type="text" placeholder="اسم السائق" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
       </div>
       <div class="flex gap-2 mt-5">
@@ -638,8 +635,8 @@
       <input type="hidden" id="e-id" />
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div><label class="block text-xs font-bold mb-1">التاريخ</label><input id="e-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
-        <div><label class="block text-xs font-bold mb-1">عدد العربيات</label><input id="e-cars-count" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" /></div>
-        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">المحافظة المسعّرة</label><select id="e-gov" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select></div>
+        <div><label class="block text-xs font-bold mb-1">عدد العربيات (يضرب في السعر)</label><input id="e-cars-count" type="number" min="1" value="1" oninput="onEditGovChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" /></div>
+        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">المحافظة المسعّرة</label><select id="e-gov" onchange="onEditGovChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select></div>
         <div><label class="block text-xs font-bold mb-1">اسم العميل</label><input id="e-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('e')" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
         <div><label class="block text-xs font-bold mb-1">رقم الهاتف 1</label><input id="e-phone1" type="tel" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" /></div>
         <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">رقم الهاتف 2</label><input id="e-phone2" type="tel" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" /></div>
@@ -658,7 +655,7 @@
         <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">رابط اللوكيشن</label><input id="e-location" type="url" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" /></div>
         <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">تفاصيل الشحنة</label><textarea id="e-shipment-details" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea></div>
         <div><label class="block text-xs font-bold mb-1">شركة الشحن</label><select id="e-comp" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select></div>
-        <div><label class="block text-xs font-bold mb-1">التكلفة (ج.م)</label><input id="e-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" /></div>
+        <div><label class="block text-xs font-bold mb-1">إجمالي التكلفة (ج.م)</label><input id="e-cost" type="number" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" /></div>
         <div><label class="block text-xs font-bold mb-1">السائق</label><input id="e-driver" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" /></div>
         <div>
           <label class="block text-xs font-bold mb-1">حالة السداد</label>
@@ -834,6 +831,7 @@
 
     let currentUser = null;
     let govMap = {};
+    let confirmCarsCount = 1;
     let customersCache = [];
     let allLogTrips = [];
     let allMonthlyTrips = [];
@@ -1132,8 +1130,22 @@
         aComp.innerHTML += `<option value="${c.name}">${c.name}</option>`;
       });
     }
-    function onGovChange() { document.getElementById("f-cost").value = govMap[document.getElementById("f-gov").value] ?? 0; }
-    function onConfirmGovChange() { document.getElementById("cr-cost").value = govMap[document.getElementById("cr-gov").value] ?? 0; }
+
+    // حساب التكلفة التلقائي: سعر العربية الواحدة × عدد العربيات
+    function onGovChange() {
+      const unitPrice = Number(govMap[document.getElementById("f-gov").value] ?? 0);
+      const cars = Math.max(1, parseInt(document.getElementById("f-cars-count").value || 1, 10));
+      document.getElementById("f-cost").value = unitPrice * cars;
+    }
+    function onConfirmGovChange() {
+      const unitPrice = Number(govMap[document.getElementById("cr-gov").value] ?? 0);
+      document.getElementById("cr-cost").value = unitPrice * confirmCarsCount;
+    }
+    function onEditGovChange() {
+      const unitPrice = Number(govMap[document.getElementById("e-gov").value] ?? 0);
+      const cars = Math.max(1, parseInt(document.getElementById("e-cars-count").value || 1, 10));
+      document.getElementById("e-cost").value = unitPrice * cars;
+    }
 
     // طلب نقلة جديدة من اليوسر
     async function submitUserRequest() {
@@ -1434,11 +1446,12 @@
 
     function openConfirmReqModal(id) {
       const t = pendingRequests.find(x => x.id === id); if (!t) return;
+      confirmCarsCount = Math.max(1, parseInt(t.cars_count || 1, 10));
       document.getElementById("cr-id").value = t.id;
       document.getElementById("cr-id-label").textContent = t.id;
       document.getElementById("cr-route-info").innerHTML = `
         <div><b>العميل:</b> ${t.customer_name || "-"} (${t.phone1 || ""})</div>
-        <div><b>من ← إلى:</b> ${formatRouteSpan(t)} | <b>عدد العربيات:</b> ${t.cars_count || 1}</div>
+        <div><b>من ← إلى:</b> ${formatRouteSpan(t)} | <b>عدد العربيات:</b> ${confirmCarsCount}</div>
         <div><b>المخازن:</b> ${(t.warehouses || []).join("، ") || "-"}</div>
         <div><b>العنوان:</b> ${t.route}</div>
         <div><b>الشحنة:</b> ${t.shipment_details || "-"}</div>
@@ -1516,6 +1529,7 @@
       document.getElementById("f-driver").value = "";
       document.getElementById("f-notes").value = "";
       document.getElementById("f-date").value = getLocalToday();
+      onGovChange();
       alert("✅ تم تسجيل النقلة وإشعار المخازن المختارة بنجاح");
     }
 
@@ -1708,7 +1722,7 @@
       document.getElementById("monthly-select-all").checked = false;
       document.getElementById("monthly-table-body").innerHTML = allMonthlyTrips.map(t => {
         const badge = t.status === "Paid" ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>` : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
-        return `<tr class="border-b hover:bg-slate-50"><td class="p-3"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td><td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td><td class="p-3 font-bold">${t.customer_name || "-"}</td><td class="p-3 text-right">${t.route}</td><td class="p-3">${t.governorate}</td><td class="p-3 font-bold">${Number(t.cost).toLocaleString()}</td><td class="p-3">${t.driver || ""}</td><td class="p-3">${badge}</td></tr>`;
+        return `<tr class="border-b hover:bg-slate-50"><td class="p-3"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td><td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td><td class="p-3 font-bold">${t.customer_name || "-"}</td><td class="p-3 text-right">${t.route}</td><td class="p-3">${t.governorate}</td><td class="p-3 font-bold text-blue-700">${t.cars_count || 1}</td><td class="p-3 font-bold">${Number(t.cost).toLocaleString()}</td><td class="p-3">${t.driver || ""}</td><td class="p-3">${badge}</td></tr>`;
       }).join("");
       updateSelectionBar("monthly");
     }
@@ -1738,9 +1752,9 @@
       const { data: remTrips } = await db.from("trips").select("cost").eq("year", y).eq("month", m).eq("company", comp).neq("status", "Paid").eq("request_status", "confirmed");
       const remainingDebt = (remTrips || []).reduce((s, t) => s + Number(t.cost), 0);
       closePayModal(); await loadMonthly();
-      const rows = paidTrips.map(t => `<tr><td style="border:1px solid #cbd5e1;padding:8px">${t.id}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.trip_date}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.route}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.governorate}</td><td style="border:1px solid #cbd5e1;padding:8px">${Number(t.cost).toLocaleString()} ج.م</td></tr>`).join("");
+      const rows = paidTrips.map(t => `<tr><td style="border:1px solid #cbd5e1;padding:8px">${t.id}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.trip_date}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.route}</td><td style="border:1px solid #cbd5e1;padding:8px">${t.governorate}</td><td style="border:1px solid #cbd5e1;padding:8px;font-weight:bold;color:#1d4ed8">${t.cars_count || 1}</td><td style="border:1px solid #cbd5e1;padding:8px">${Number(t.cost).toLocaleString()} ج.م</td></tr>`).join("");
       const win = window.open("", "_blank");
-      win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>إيصال #${insertedPay.id}</title><style>body{font-family:Tahoma,Arial;padding:30px;direction:rtl}.box{max-width:780px;margin:auto;border:2px solid #1E3A5F;padding:25px;border-radius:10px}table{width:100%;border-collapse:collapse;margin-top:12px;text-align:center}th{background:#1E3A5F;color:#fff;padding:8px;border:1px solid #cbd5e1}td.lbl{background:#f1f5f9;font-weight:bold;text-align:right;width:45%;padding:8px;border:1px solid #cbd5e1}@media print{.np{display:none}}</style></head><body><div class="box"><h2 style="text-align:center;color:#1E3A5F;margin:0">إيصال سداد دفعة</h2><p style="text-align:center">رقم الإيصال: <b>#${insertedPay.id}</b> | التاريخ: ${pay_date}</p><table><tr><td class="lbl">شركة الشحن</td><td style="border:1px solid #cbd5e1;padding:8px">${comp}</td></tr><tr><td class="lbl">المبلغ المدفوع</td><td style="border:1px solid #cbd5e1;padding:8px;color:#0D9488;font-weight:bold">${payAmount.toLocaleString()} ج.م</td></tr><tr><td class="lbl">المديونية المتبقية للشهر</td><td style="border:1px solid #cbd5e1;padding:8px;color:#DC2626;font-weight:bold">${remainingDebt.toLocaleString()} ج.م</td></tr></table><table><thead><tr><th>م</th><th>التاريخ</th><th>خط السير</th><th>المحافظة</th><th>التكلفة</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="padding:10px">المبلغ لم يكفِ لسداد نقلة كاملة</td></tr>'}</tbody></table><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:50px;padding-top:20px;border-top:1px dashed #cbd5e1;text-align:center;font-size:12px"><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم المشتريات</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم الحسابات</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم المخازن</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">مسؤول الحركة</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">عبد الرحمن زين</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">شركة الشحن (${comp})</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع / الختم</p></div></div><div class="np" style="text-align:center;margin-top:20px"><button onclick="window.print()" style="background:#1E3A5F;color:#fff;border:none;padding:10px 25px;border-radius:6px;cursor:pointer">طباعة / حفظ PDF</button></div></div></body></html>`);
+      win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>إيصال #${insertedPay.id}</title><style>body{font-family:Tahoma,Arial;padding:30px;direction:rtl}.box{max-width:780px;margin:auto;border:2px solid #1E3A5F;padding:25px;border-radius:10px}table{width:100%;border-collapse:collapse;margin-top:12px;text-align:center}th{background:#1E3A5F;color:#fff;padding:8px;border:1px solid #cbd5e1}td.lbl{background:#f1f5f9;font-weight:bold;text-align:right;width:45%;padding:8px;border:1px solid #cbd5e1}@media print{.np{display:none}}</style></head><body><div class="box"><h2 style="text-align:center;color:#1E3A5F;margin:0">إيصال سداد دفعة</h2><p style="text-align:center">رقم الإيصال: <b>#${insertedPay.id}</b> | التاريخ: ${pay_date}</p><table><tr><td class="lbl">شركة الشحن</td><td style="border:1px solid #cbd5e1;padding:8px">${comp}</td></tr><tr><td class="lbl">المبلغ المدفوع</td><td style="border:1px solid #cbd5e1;padding:8px;color:#0D9488;font-weight:bold">${payAmount.toLocaleString()} ج.م</td></tr><tr><td class="lbl">المديونية المتبقية للشهر</td><td style="border:1px solid #cbd5e1;padding:8px;color:#DC2626;font-weight:bold">${remainingDebt.toLocaleString()} ج.م</td></tr></table><table><thead><tr><th>م</th><th>التاريخ</th><th>خط السير</th><th>المحافظة</th><th>عدد العربيات</th><th>التكلفة</th></tr></thead><tbody>${rows || '<tr><td colspan="6" style="padding:10px">المبلغ لم يكفِ لسداد نقلة كاملة</td></tr>'}</tbody></table><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:50px;padding-top:20px;border-top:1px dashed #cbd5e1;text-align:center;font-size:12px"><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم المشتريات</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم الحسابات</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">قسم المخازن</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">مسؤول الحركة</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">عبد الرحمن زين</p></div><div><p style="font-weight:bold;color:#1E3A5F;margin-bottom:35px">شركة الشحن (${comp})</p><p style="border-top:1px solid #1E3A5F;padding-top:5px;color:#475569">التوقيع / الختم</p></div></div><div class="np" style="text-align:center;margin-top:20px"><button onclick="window.print()" style="background:#1E3A5F;color:#fff;border:none;padding:10px 25px;border-radius:6px;cursor:pointer">طباعة / حفظ PDF</button></div></div></body></html>`);
       win.document.close();
     }
 
