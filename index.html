@@ -1794,24 +1794,49 @@
       event.target.value = "";
     }
 
+    // لوحة الإحصائيات: احتساب المسدد من النقلات Paid أو إيصالات payments أيهما أكبر
     async function loadDashboard() {
       const [{ data: trips }, { data: payments }] = await Promise.all([
         db.from("trips").select("*").eq("request_status", "confirmed"),
         db.from("payments").select("*")
       ]);
-      const totalCount = (trips || []).length;
-      const totalCost = (trips || []).reduce((s, t) => s + Number(t.cost), 0);
-      const totalPaid = (payments || []).reduce((s, p) => s + Number(p.amount), 0);
+      const tList = trips || [];
+      const pList = payments || [];
+
+      const totalCount = tList.length;
+      const totalCost = tList.reduce((s, t) => s + Number(t.cost), 0);
+
+      const stats = {};
+      tList.forEach(t => {
+        if (!stats[t.company]) stats[t.company] = { cnt: 0, total: 0, paidTrips: 0, paidTable: 0 };
+        stats[t.company].cnt++;
+        stats[t.company].total += Number(t.cost);
+        if (t.status === "Paid") stats[t.company].paidTrips += Number(t.cost);
+      });
+      pList.forEach(p => {
+        if (!stats[p.company]) stats[p.company] = { cnt: 0, total: 0, paidTrips: 0, paidTable: 0 };
+        stats[p.company].paidTable += Number(p.amount);
+      });
+
+      let totalPaid = 0;
+      const rowsHtml = Object.entries(stats).map(([comp, s]) => {
+        const effectivePaid = Math.max(s.paidTrips, s.paidTable);
+        totalPaid += effectivePaid;
+        const debt = s.total - effectivePaid;
+        return `<tr>
+          <td class="p-3 border font-bold">${comp}</td>
+          <td class="p-3 border">${s.cnt}</td>
+          <td class="p-3 border">${s.total.toLocaleString()}</td>
+          <td class="p-3 border text-teal-700 font-bold">${effectivePaid.toLocaleString()}</td>
+          <td class="p-3 border text-red-600 font-bold">${debt.toLocaleString()}</td>
+        </tr>`;
+      }).join("");
+
       document.getElementById("kpi-count").textContent = totalCount;
       document.getElementById("kpi-cost").textContent = totalCost.toLocaleString() + " ج.م";
       document.getElementById("kpi-paid").textContent = totalPaid.toLocaleString() + " ج.م";
       document.getElementById("kpi-debt").textContent = (totalCost - totalPaid).toLocaleString() + " ج.م";
-      const stats = {};
-      (trips || []).forEach(t => { if (!stats[t.company]) stats[t.company] = { cnt: 0, total: 0, paid: 0 }; stats[t.company].cnt++; stats[t.company].total += Number(t.cost); });
-      (payments || []).forEach(p => { if (!stats[p.company]) stats[p.company] = { cnt: 0, total: 0, paid: 0 }; stats[p.company].paid += Number(p.amount); });
-      document.getElementById("dash-table-body").innerHTML = Object.entries(stats).map(([comp, s]) =>
-        `<tr><td class="p-3 border font-bold">${comp}</td><td class="p-3 border">${s.cnt}</td><td class="p-3 border">${s.total.toLocaleString()}</td><td class="p-3 border text-teal-700 font-bold">${s.paid.toLocaleString()}</td><td class="p-3 border text-red-600 font-bold">${(s.total - s.paid).toLocaleString()}</td></tr>`
-      ).join("");
+      document.getElementById("dash-table-body").innerHTML = rowsHtml;
     }
 
     async function loadLog() {
@@ -1996,6 +2021,7 @@
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`); XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
     }
 
+    // التقرير السنوي: احتساب المسدد من النقلات Paid أو إيصالات payments أيهما أكبر
     async function loadAnnualReport() {
       const y = Number(document.getElementById("a-year").value), m = document.getElementById("a-month").value, comp = document.getElementById("a-comp").value;
       let tQuery = db.from("trips").select("*").eq("year", y).eq("request_status", "confirmed");
@@ -2004,35 +2030,79 @@
       if (comp !== "all") { tQuery = tQuery.eq("company", comp); pQuery = pQuery.eq("company", comp); }
       const [{ data: trips }, { data: payments }] = await Promise.all([tQuery, pQuery]);
       const tList = trips || [], pList = payments || [];
-      const totalCount = tList.length, totalCost = tList.reduce((s, t) => s + Number(t.cost), 0), totalPaid = pList.reduce((s, p) => s + Number(p.amount), 0);
+
+      const totalCount = tList.length;
+      const totalCost = tList.reduce((s, t) => s + Number(t.cost), 0);
+
+      const compStats = {};
+      tList.forEach(t => {
+        if (!compStats[t.company]) compStats[t.company] = { cnt: 0, cost: 0, paidTrips: 0, paidTable: 0 };
+        compStats[t.company].cnt++;
+        compStats[t.company].cost += Number(t.cost);
+        if (t.status === "Paid") compStats[t.company].paidTrips += Number(t.cost);
+      });
+      pList.forEach(p => {
+        if (!compStats[p.company]) compStats[p.company] = { cnt: 0, cost: 0, paidTrips: 0, paidTable: 0 };
+        compStats[p.company].paidTable += Number(p.amount);
+      });
+
+      let totalPaid = 0;
+      lastAnnualRows = [];
+      document.getElementById("annual-table-body").innerHTML = Object.entries(compStats).map(([cName, s]) => {
+        const paid = Math.max(s.paidTrips, s.paidTable);
+        totalPaid += paid;
+        const debt = s.cost - paid;
+        const pct = s.cost > 0 ? Math.min(100, Math.round((paid / s.cost) * 100)) : 0;
+        lastAnnualRows.push({ الشركة: cName, عدد_النقلات: s.cnt, التكلفة: s.cost, المسدد: paid, المتبقي: debt, نسبة_السداد: pct + "%" });
+        return `<tr>
+          <td class="p-3 border font-bold">${cName}</td>
+          <td class="p-3 border">${s.cnt}</td>
+          <td class="p-3 border">${s.cost.toLocaleString()}</td>
+          <td class="p-3 border text-teal-700 font-bold">${paid.toLocaleString()}</td>
+          <td class="p-3 border text-red-600 font-bold">${debt.toLocaleString()}</td>
+          <td class="p-3 border">${pct}%</td>
+        </tr>`;
+      }).join("");
+
       document.getElementById("a-kpi-count").textContent = totalCount;
       document.getElementById("a-kpi-cost").textContent = totalCost.toLocaleString() + " ج.م";
       document.getElementById("a-kpi-paid").textContent = totalPaid.toLocaleString() + " ج.م";
       document.getElementById("a-kpi-debt").textContent = (totalCost - totalPaid).toLocaleString() + " ج.م";
       document.getElementById("a-kpi-avg").textContent = Math.round(totalCount > 0 ? totalCost / totalCount : 0).toLocaleString() + " ج.م";
-      const compStats = {};
-      tList.forEach(t => { if (!compStats[t.company]) compStats[t.company] = { cnt: 0, cost: 0, paid: 0 }; compStats[t.company].cnt++; compStats[t.company].cost += Number(t.cost); });
-      pList.forEach(p => { if (!compStats[p.company]) compStats[p.company] = { cnt: 0, cost: 0, paid: 0 }; compStats[p.company].paid += Number(p.amount); });
-      lastAnnualRows = [];
-      document.getElementById("annual-table-body").innerHTML = Object.entries(compStats).map(([cName, s]) => {
-        const debt = s.cost - s.paid, pct = s.cost > 0 ? Math.min(100, Math.round((s.paid / s.cost) * 100)) : 0;
-        lastAnnualRows.push({ الشركة: cName, عدد_النقلات: s.cnt, التكلفة: s.cost, المسدد: s.paid, المتبقي: debt, نسبة_السداد: pct + "%" });
-        return `<tr><td class="p-3 border font-bold">${cName}</td><td class="p-3 border">${s.cnt}</td><td class="p-3 border">${s.cost.toLocaleString()}</td><td class="p-3 border text-teal-700 font-bold">${s.paid.toLocaleString()}</td><td class="p-3 border text-red-600 font-bold">${debt.toLocaleString()}</td><td class="p-3 border">${pct}%</td></tr>`;
-      }).join("");
+
       const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
       let labels = m === "all" ? monthNames : Object.keys(compStats);
       let costSeries = m === "all" ? new Array(12).fill(0) : labels.map(k => compStats[k].cost);
-      let paidSeries = m === "all" ? new Array(12).fill(0) : labels.map(k => compStats[k].paid);
+      let paidTripsSeries = m === "all" ? new Array(12).fill(0) : labels.map(k => compStats[k].paidTrips);
+      let paidTableSeries = m === "all" ? new Array(12).fill(0) : labels.map(k => compStats[k].paidTable);
+
       if (m === "all") {
-        tList.forEach(t => { if (t.month >= 1 && t.month <= 12) costSeries[t.month - 1] += Number(t.cost); });
-        pList.forEach(p => { if (p.month >= 1 && p.month <= 12) paidSeries[p.month - 1] += Number(p.amount); });
+        tList.forEach(t => {
+          if (t.month >= 1 && t.month <= 12) {
+            costSeries[t.month - 1] += Number(t.cost);
+            if (t.status === "Paid") paidTripsSeries[t.month - 1] += Number(t.cost);
+          }
+        });
+        pList.forEach(p => {
+          if (p.month >= 1 && p.month <= 12) paidTableSeries[p.month - 1] += Number(p.amount);
+        });
       }
+      const paidSeries = labels.map((_, i) => Math.max(paidTripsSeries[i], paidTableSeries[i]));
+
       if (annualChartInstance) annualChartInstance.destroy();
       annualChartInstance = new Chart(document.getElementById("annual-chart").getContext("2d"), {
-        type: "bar", data: { labels, datasets: [{ label: "إجمالي التكلفة", data: costSeries, backgroundColor: "#1E3A5F", borderRadius: 6 }, { label: "المسدد", data: paidSeries, backgroundColor: "#0D9488", borderRadius: 6 }] },
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "إجمالي التكلفة", data: costSeries, backgroundColor: "#1E3A5F", borderRadius: 6 },
+            { label: "المسدد", data: paidSeries, backgroundColor: "#0D9488", borderRadius: 6 }
+          ]
+        },
         options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
       });
     }
+
     function exportAnnualExcel() {
       const ws = XLSX.utils.json_to_sheet(lastAnnualRows); const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "تحليل"); XLSX.writeFile(wb, `annual_${document.getElementById("a-year").value}.xlsx`);
