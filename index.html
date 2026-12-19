@@ -21,6 +21,9 @@
 </head>
 <body class="text-slate-800">
 
+  <!-- قائمة الاقتراحات التلقائية لمحافظات المسارات (من / إلى) -->
+  <datalist id="route-govs-list"></datalist>
+
   <!-- تنبيه عائم للإشعارات الفورية -->
   <div id="toast-box" class="fixed top-4 left-4 z-50 space-y-2 max-w-sm no-print"></div>
 
@@ -110,23 +113,35 @@
         </button>
       </div>
 
-      <!-- تبويب المستخدم 1: طلب نقلة جديدة (بدون خانة المحافظة المسعّرة) -->
+      <!-- تبويب المستخدم 1: طلب نقلة جديدة (بدون المحافظة المسعّرة) -->
       <section id="tab-user-request" class="tab-section hidden">
         <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📩 طلب نقلة جديدة</h2>
         <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 max-w-2xl">
-          <p class="text-sm text-slate-500 mb-4">حدد المحافظة (من ← إلى) والعنوان بالتفصيل ورابط اللوكيشن إن وجد، وسيصل الطلب للأدمن لتحديد السعر وشركة الشحن والسائق.</p>
+          <p class="text-sm text-slate-500 mb-4">اكتب بيانات العميل والشحنة والمحافظة (من ← إلى) والعنوان بالتفصيل. الحقول المميزة بعلامة (*) إجبارية.</p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="md:col-span-2">
               <label class="block text-sm font-semibold mb-1">التاريخ (قابل للتعديل)</label>
               <input id="u-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
             </div>
             <div>
+              <label class="block text-sm font-semibold mb-1">اسم العميل *</label>
+              <input id="u-customer-name" type="text" placeholder="اسم العميل الثلاثي أو اسم الشركة" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">رقم الهاتف 1 *</label>
+              <input id="u-phone1" type="tel" dir="ltr" placeholder="01xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">رقم الهاتف 2 (اختياري)</label>
+              <input id="u-phone2" type="tel" dir="ltr" placeholder="رقم هاتف بديل إن وجد" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+            </div>
+            <div>
               <label class="block text-sm font-semibold mb-1">من محافظة *</label>
-              <input id="u-from-gov" type="text" placeholder="مثال: المنصورة / الدقهلية" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              <input id="u-from-gov" type="text" list="route-govs-list" placeholder="اختر أو اكتب المحافظة" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
             </div>
             <div>
               <label class="block text-sm font-semibold mb-1">إلى محافظة *</label>
-              <input id="u-to-gov" type="text" placeholder="مثال: القاهرة / الإسكندرية" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              <input id="u-to-gov" type="text" list="route-govs-list" placeholder="اختر أو اكتب المحافظة" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
             </div>
             <div class="md:col-span-2">
               <label class="block text-sm font-semibold mb-1">خط السير / العنوان بالتفصيل *</label>
@@ -137,8 +152,12 @@
               <input id="u-location" type="url" placeholder="https://maps.google.com/..." dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
             </div>
             <div class="md:col-span-2">
-              <label class="block text-sm font-semibold mb-1">ملاحظات</label>
-              <textarea id="u-notes" rows="3" placeholder="أي تفاصيل إضافية عن الحمولة أو موعد الوصول..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+              <label class="block text-sm font-semibold mb-1">تفاصيل الشحنة *</label>
+              <textarea id="u-shipment-details" rows="2" placeholder="نوع البضاعة، العدد، الوزن أو أي مواصفات للشحنة..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">ملاحظات إضافية (اختياري)</label>
+              <textarea id="u-notes" rows="2" placeholder="أي تفاصيل أخرى..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
             </div>
           </div>
           <button onclick="submitUserRequest()" class="mt-6 w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl transition">🚀 إرسال الطلب للأدمن</button>
@@ -157,8 +176,9 @@
               <tr class="bg-[#1E3A5F] text-white">
                 <th class="p-3">م</th>
                 <th class="p-3">التاريخ</th>
+                <th class="p-3">العميل</th>
                 <th class="p-3">من ← إلى</th>
-                <th class="p-3">العنوان (خط السير)</th>
+                <th class="p-3">العنوان وتفاصيل الشحنة</th>
                 <th class="p-3">شركة الشحن</th>
                 <th class="p-3">السائق</th>
                 <th class="p-3">حالة الطلب</th>
@@ -188,8 +208,9 @@
               <tr class="bg-[#1E3A5F] text-white">
                 <th class="p-3">م</th>
                 <th class="p-3">التاريخ</th>
+                <th class="p-3">العميل</th>
                 <th class="p-3">من ← إلى</th>
-                <th class="p-3">العنوان</th>
+                <th class="p-3">العنوان والشحنة</th>
                 <th class="p-3">شركة الشحن</th>
                 <th class="p-3">السائق</th>
                 <th class="p-3">نوع التأكيد</th>
@@ -225,12 +246,24 @@
               <select id="f-gov" onchange="onGovChange()" class="w-full px-3 py-2 rounded-xl border border-teal-400 bg-teal-50/40 font-semibold"></select>
             </div>
             <div>
-              <label class="block text-sm font-semibold mb-1">من محافظة</label>
-              <input id="f-from-gov" type="text" placeholder="مثال: المنصورة" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              <label class="block text-sm font-semibold mb-1">اسم العميل *</label>
+              <input id="f-customer-name" type="text" placeholder="اسم العميل" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
             </div>
             <div>
-              <label class="block text-sm font-semibold mb-1">إلى محافظة</label>
-              <input id="f-to-gov" type="text" placeholder="مثال: القاهرة" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              <label class="block text-sm font-semibold mb-1">رقم الهاتف 1 *</label>
+              <input id="f-phone1" type="tel" dir="ltr" placeholder="01xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">رقم الهاتف 2 (اختياري)</label>
+              <input id="f-phone2" type="tel" dir="ltr" placeholder="رقم هاتف بديل إن وجد" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">من محافظة *</label>
+              <input id="f-from-gov" type="text" list="route-govs-list" placeholder="اختر أو اكتب المحافظة" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1">إلى محافظة *</label>
+              <input id="f-to-gov" type="text" list="route-govs-list" placeholder="اختر أو اكتب المحافظة" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
             </div>
             <div class="md:col-span-2">
               <label class="block text-sm font-semibold mb-1">خط السير / العنوان بالتفصيل *</label>
@@ -239,6 +272,10 @@
             <div class="md:col-span-2">
               <label class="block text-sm font-semibold mb-1">📍 رابط اللوكيشن (اختياري)</label>
               <input id="f-location" type="url" placeholder="https://maps.google.com/..." dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-semibold mb-1">تفاصيل الشحنة *</label>
+              <textarea id="f-shipment-details" rows="2" placeholder="نوع البضاعة، العدد، الوزن..." class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
             </div>
             <div>
               <label class="block text-sm font-semibold mb-1">شركة الشحن</label>
@@ -335,8 +372,9 @@
                 <th class="p-3"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
                 <th class="p-3">م</th>
                 <th class="p-3">التاريخ</th>
+                <th class="p-3">العميل والهاتف</th>
                 <th class="p-3">من ← إلى</th>
-                <th class="p-3">العنوان</th>
+                <th class="p-3">العنوان وتفاصيل الشحنة</th>
                 <th class="p-3">المحافظة المسعّرة</th>
                 <th class="p-3">الشركة</th>
                 <th class="p-3">التكلفة</th>
@@ -379,6 +417,7 @@
                 <th class="p-3"><input type="checkbox" id="monthly-select-all" onchange="toggleSelectAll('monthly', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
                 <th class="p-3">م</th>
                 <th class="p-3">التاريخ</th>
+                <th class="p-3">العميل</th>
                 <th class="p-3">العنوان</th>
                 <th class="p-3">المحافظة</th>
                 <th class="p-3">التكلفة</th>
@@ -472,7 +511,7 @@
 
       <!-- تبويب 6: الإعدادات -->
       <section id="tab-settings" class="tab-section hidden space-y-6">
-        <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والمستخدمين</h2>
+        <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والمحافظات والمستخدمين</h2>
         
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة شركة شحن جديدة</h3>
@@ -483,12 +522,23 @@
         </div>
 
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
-          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة / تعديل سعر محافظة</h3>
+          <h3 class="font-bold text-[#1E3A5F] mb-3">إضافة / تعديل سعر محافظة (للتسعير عند الأونر فقط)</h3>
           <div class="flex flex-wrap gap-2">
             <input id="s-gov-name" type="text" placeholder="اسم المحافظة" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
             <input id="s-gov-price" type="number" placeholder="السعر" class="w-32 px-3 py-2 rounded-xl border border-slate-300 text-center" />
             <button onclick="saveGovPrice()" class="bg-blue-600 text-white px-5 py-2 rounded-xl font-bold">حفظ السعر</button>
           </div>
+        </div>
+
+        <!-- إدارة محافظات المسارات (من / إلى) -->
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+          <h3 class="font-bold text-[#1E3A5F] mb-1">📍 إدارة محافظات المسارات (من / إلى)</h3>
+          <p class="text-xs text-slate-500 mb-3">تظهر هذه القائمة كاقتراحات تلقائية لليوسر والأدمن، وأي محافظة جديدة يكتبها اليوسر تُضاف هنا تلقائياً.</p>
+          <div class="flex gap-2 mb-3">
+            <input id="s-route-gov-name" type="text" placeholder="اسم المحافظة أو المدينة" class="flex-1 px-3 py-2 rounded-xl border border-slate-300" />
+            <button onclick="addRouteGov()" class="bg-teal-600 text-white px-5 py-2 rounded-xl font-bold">إضافة</button>
+          </div>
+          <div id="route-govs-chips" class="flex flex-wrap gap-2"></div>
         </div>
 
         <!-- قسم إدارة المستخدمين والصلاحيات (للأونر فقط) -->
@@ -602,12 +652,24 @@
           <select id="e-gov" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
         </div>
         <div>
+          <label class="block text-xs font-bold mb-1">اسم العميل</label>
+          <input id="e-customer-name" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">رقم الهاتف 1</label>
+          <input id="e-phone1" type="tel" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold mb-1">رقم الهاتف 2</label>
+          <input id="e-phone2" type="tel" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+        </div>
+        <div>
           <label class="block text-xs font-bold mb-1">من محافظة</label>
-          <input id="e-from-gov" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <input id="e-from-gov" type="text" list="route-govs-list" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">إلى محافظة</label>
-          <input id="e-to-gov" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          <input id="e-to-gov" type="text" list="route-govs-list" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div class="md:col-span-2">
           <label class="block text-xs font-bold mb-1">العنوان (خط السير)</label>
@@ -616,6 +678,10 @@
         <div class="md:col-span-2">
           <label class="block text-xs font-bold mb-1">رابط اللوكيشن</label>
           <input id="e-location" type="url" dir="ltr" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-left" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold mb-1">تفاصيل الشحنة</label>
+          <textarea id="e-shipment-details" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">شركة الشحن</label>
@@ -746,6 +812,7 @@
 
     let currentUser = null;
     let govMap = {};
+    let routeGovsCache = [];
     let allLogTrips = [];
     let allMonthlyTrips = [];
     let currentUnpaidTrips = [];
@@ -862,7 +929,10 @@
       if (name === "log") loadLog();
       if (name === "monthly") loadMonthly();
       if (name === "annual") loadAnnualReport();
-      if (name === "settings" && currentUser && currentUser.role === "owner") loadUsersList();
+      if (name === "settings") {
+        loadRouteGovs();
+        if (currentUser && currentUser.role === "owner") loadUsersList();
+      }
     }
 
     async function checkNotifications() {
@@ -926,9 +996,56 @@
       }
     }
 
+    // إدارة محافظات المسارات والاقتراح التلقائي
+    async function loadRouteGovs() {
+      const { data } = await db.from("route_governorates").select("*").order("name");
+      routeGovsCache = (data || []).map(x => x.name);
+
+      const dl = document.getElementById("route-govs-list");
+      if (dl) {
+        dl.innerHTML = routeGovsCache.map(name => `<option value="${name}"></option>`).join("");
+      }
+
+      const box = document.getElementById("route-govs-chips");
+      if (box) {
+        box.innerHTML = (data || []).map(g => `
+          <span class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full text-xs font-bold text-[#1E3A5F]">
+            ${g.name}
+            <button onclick="deleteRouteGov('${g.name}')" class="text-red-500 hover:text-red-700 font-bold" title="حذف">✕</button>
+          </span>
+        `).join("");
+      }
+    }
+
+    async function ensureRouteGovExists(name) {
+      const clean = (name || "").trim();
+      if (!clean) return;
+      if (!routeGovsCache.includes(clean)) {
+        await db.from("route_governorates").upsert([{ name: clean }], { onConflict: "name" });
+        routeGovsCache.push(clean);
+        await loadRouteGovs();
+      }
+    }
+
+    async function addRouteGov() {
+      const name = document.getElementById("s-route-gov-name").value.trim();
+      if (!name) return;
+      await db.from("route_governorates").upsert([{ name }], { onConflict: "name" });
+      document.getElementById("s-route-gov-name").value = "";
+      await loadRouteGovs();
+      showToast(`✅ تمت إضافة (${name}) إلى قائمة المحافظات`, "bg-teal-600");
+    }
+
+    async function deleteRouteGov(name) {
+      if (!confirm(`حذف "${name}" من قائمة الاقتراحات؟`)) return;
+      await db.from("route_governorates").delete().eq("name", name);
+      await loadRouteGovs();
+    }
+
     async function loadDropdowns() {
       const { data: govs } = await db.from("governorates").select("*").order("id");
       const { data: comps } = await db.from("companies").select("*").order("id");
+      await loadRouteGovs();
 
       govMap = {};
       const fGov = document.getElementById("f-gov");
@@ -976,17 +1093,21 @@
       const to_gov = document.getElementById("u-to-gov").value.trim();
       const route = document.getElementById("u-route").value.trim();
       const location_url = document.getElementById("u-location").value.trim();
+      const customer_name = document.getElementById("u-customer-name").value.trim();
+      const phone1 = document.getElementById("u-phone1").value.trim();
+      const phone2 = document.getElementById("u-phone2").value.trim();
+      const shipment_details = document.getElementById("u-shipment-details").value.trim();
       const notes = document.getElementById("u-notes").value.trim();
 
-      if (!from_gov || !to_gov || !route) return alert("يرجى كتابة (من محافظة) و(إلى محافظة) والعنوان بالتفصيل");
+      if (!from_gov || !to_gov || !route || !customer_name || !phone1 || !shipment_details) {
+        return alert("يرجى تعبئة جميع الحقول الإجبارية (*): اسم العميل، رقم الهاتف 1، من محافظة، إلى محافظة، العنوان، وتفاصيل الشحنة.");
+      }
+
       const [year, month] = trip_date.split("-").map(Number);
 
       const { error } = await db.from("trips").insert([{
-        trip_date,
-        from_gov,
-        to_gov,
-        route,
-        location_url,
+        trip_date, from_gov, to_gov, route, location_url,
+        customer_name, phone1, phone2, shipment_details,
         governorate: "قيد التسعير",
         company: "قيد التحديد",
         cost: 0,
@@ -1003,10 +1124,16 @@
 
       if (error) return alert("خطأ في إرسال الطلب: " + error.message);
 
+      await Promise.all([ensureRouteGovExists(from_gov), ensureRouteGovExists(to_gov)]);
+
       document.getElementById("u-from-gov").value = "";
       document.getElementById("u-to-gov").value = "";
       document.getElementById("u-route").value = "";
       document.getElementById("u-location").value = "";
+      document.getElementById("u-customer-name").value = "";
+      document.getElementById("u-phone1").value = "";
+      document.getElementById("u-phone2").value = "";
+      document.getElementById("u-shipment-details").value = "";
       document.getElementById("u-notes").value = "";
       document.getElementById("u-date").value = getLocalToday();
       showToast("🚀 تم إرسال طلب النقلة للأدمن والمخزن بنجاح!", "bg-teal-600");
@@ -1014,7 +1141,7 @@
 
     async function loadUserHistory() {
       const { data } = await db.from("trips")
-        .select("id,trip_date,from_gov,to_gov,governorate,route,location_url,company,driver,request_status,reject_reason")
+        .select("id,trip_date,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,governorate,route,location_url,company,driver,request_status,reject_reason")
         .eq("requested_by", currentUser.username).order("id", { ascending: false });
 
       const tbody = document.getElementById("user-history-body");
@@ -1029,8 +1156,16 @@
           <tr class="border-b hover:bg-slate-50">
             <td class="p-3">${t.id}</td>
             <td class="p-3">${t.trip_date}</td>
+            <td class="p-3 text-right">
+              <div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div>
+              <div class="text-xs text-slate-500" dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</div>
+            </td>
             <td class="p-3 font-semibold">${formatRouteSpan(t)}</td>
-            <td class="p-3 text-right">${t.route}<div>${locationLink(t.location_url)}</div></td>
+            <td class="p-3 text-right">
+              <div>${t.route}</div>
+              ${t.shipment_details ? `<div class="text-xs text-teal-700 mt-0.5"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}
+              <div>${locationLink(t.location_url)}</div>
+            </td>
             <td class="p-3 font-semibold">${t.company}</td>
             <td class="p-3">${t.driver || "-"}</td>
             <td class="p-3">${reqBadge}</td>
@@ -1042,7 +1177,7 @@
     // لوحة المخازن (بدون عمود السعر نهائياً)
     async function loadWarehouse() {
       const { data, error } = await db.from("trips")
-        .select("id,trip_date,from_gov,to_gov,governorate,route,location_url,company,driver,notes,request_status,warehouse_confirmed,warehouse_action,warehouse_notes,warehouse_confirmed_by")
+        .select("id,trip_date,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,governorate,route,location_url,company,driver,notes,request_status,warehouse_confirmed,warehouse_action,warehouse_notes,warehouse_confirmed_by")
         .neq("request_status", "rejected")
         .order("id", { ascending: false });
 
@@ -1062,8 +1197,10 @@
               <span class="font-bold text-[#1E3A5F]">نقلة رقم #${t.id}</span>
               <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg">${t.trip_date}</span>
             </div>
+            <p class="text-sm"><b>العميل:</b> ${t.customer_name || "-"} — <span dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</span></p>
             <p class="text-sm"><b>من ← إلى:</b> ${formatRouteSpan(t)}</p>
             <p class="text-sm"><b>العنوان:</b> ${t.route}</p>
+            <p class="text-sm text-teal-800 bg-teal-50 p-2 rounded-lg"><b>تفاصيل الشحنة:</b> ${t.shipment_details || "-"}</p>
             ${locationLink(t.location_url)}
             <p class="text-sm"><b>الشركة:</b> ${t.company || "-"} | <b>السائق:</b> ${t.driver || "غير محدد بعد"}</p>
             ${t.notes ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg"><b>ملاحظات الطلب:</b> ${t.notes}</p>` : ""}
@@ -1085,8 +1222,13 @@
           <tr class="border-b hover:bg-slate-50">
             <td class="p-3">${t.id}</td>
             <td class="p-3">${t.trip_date}</td>
+            <td class="p-3 font-bold text-[#1E3A5F]">${t.customer_name || "-"}</td>
             <td class="p-3 font-semibold">${formatRouteSpan(t)}</td>
-            <td class="p-3 text-right">${t.route}<div>${locationLink(t.location_url)}</div></td>
+            <td class="p-3 text-right">
+              <div>${t.route}</div>
+              ${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}
+              <div>${locationLink(t.location_url)}</div>
+            </td>
             <td class="p-3">${t.company || "-"}</td>
             <td class="p-3">${t.driver || "-"}</td>
             <td class="p-3">${badge}</td>
@@ -1107,7 +1249,7 @@
       document.getElementById("wh-id").value = t.id;
       document.getElementById("wh-action").value = action;
       document.getElementById("wh-id-label").textContent = t.id;
-      document.getElementById("wh-info").textContent = `${action} — ${formatRouteSpan(t)} | العنوان: ${t.route}`;
+      document.getElementById("wh-info").textContent = `${action} — ${formatRouteSpan(t)} | العميل: ${t.customer_name || "-"} | الشحنة: ${t.shipment_details || "-"}`;
       document.getElementById("wh-notes").value = "";
       document.getElementById("wh-submit-btn").textContent = `✅ ${action}`;
       document.getElementById("wh-modal").classList.remove("hidden");
@@ -1156,8 +1298,10 @@
             <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2 py-1 rounded-lg">من: ${t.requested_by || "user"}</span>
           </div>
           <p class="text-sm"><b>التاريخ:</b> ${t.trip_date}</p>
+          <p class="text-sm"><b>العميل:</b> ${t.customer_name || "-"} — <span dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</span></p>
           <p class="text-sm"><b>من ← إلى:</b> ${formatRouteSpan(t)}</p>
           <p class="text-sm"><b>العنوان:</b> ${t.route}</p>
+          <p class="text-sm text-teal-800 bg-teal-50 p-2 rounded-lg"><b>تفاصيل الشحنة:</b> ${t.shipment_details || "-"}</p>
           ${locationLink(t.location_url)}
           ${t.notes ? `<p class="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg"><b>ملاحظات:</b> ${t.notes}</p>` : ""}
           <div class="flex gap-2 mt-2">
@@ -1178,8 +1322,10 @@
       document.getElementById("cr-id").value = t.id;
       document.getElementById("cr-id-label").textContent = t.id;
       document.getElementById("cr-route-info").innerHTML = `
+        <div><b>العميل:</b> ${t.customer_name || "-"} (${t.phone1 || ""})</div>
         <div><b>من ← إلى:</b> ${formatRouteSpan(t)} (${t.trip_date})</div>
         <div><b>العنوان:</b> ${t.route}</div>
+        <div><b>الشحنة:</b> ${t.shipment_details || "-"}</div>
         ${locationLink(t.location_url)}
       `;
       onConfirmGovChange();
@@ -1238,17 +1384,26 @@
       const to_gov = document.getElementById("f-to-gov").value.trim();
       const route = document.getElementById("f-route").value.trim();
       const location_url = document.getElementById("f-location").value.trim();
+      const customer_name = document.getElementById("f-customer-name").value.trim();
+      const phone1 = document.getElementById("f-phone1").value.trim();
+      const phone2 = document.getElementById("f-phone2").value.trim();
+      const shipment_details = document.getElementById("f-shipment-details").value.trim();
       const governorate = document.getElementById("f-gov").value;
       const company = document.getElementById("f-comp").value;
       const cost = parseFloat(document.getElementById("f-cost").value || 0);
       const driver = document.getElementById("f-driver").value.trim();
       const notes = document.getElementById("f-notes").value.trim();
 
-      if (!route) return alert("يرجى كتابة العنوان (خط السير)");
+      if (!from_gov || !to_gov || !route || !customer_name || !phone1 || !shipment_details) {
+        return alert("يرجى تعبئة الحقول الإجبارية (*): اسم العميل، رقم الهاتف 1، من محافظة، إلى محافظة، العنوان، وتفاصيل الشحنة.");
+      }
+
       const [year, month] = trip_date.split("-").map(Number);
 
       const { error } = await db.from("trips").insert([{
-        trip_date, from_gov, to_gov, route, location_url, governorate, company, cost, driver, notes,
+        trip_date, from_gov, to_gov, route, location_url,
+        customer_name, phone1, phone2, shipment_details,
+        governorate, company, cost, driver, notes,
         year, month, status: "Unpaid (Credit)",
         requested_by: currentUser.username, request_status: "confirmed", notified_user: true,
         warehouse_confirmed: false
@@ -1256,10 +1411,16 @@
 
       if (error) return alert("خطأ في الحفظ: " + error.message);
 
+      await Promise.all([ensureRouteGovExists(from_gov), ensureRouteGovExists(to_gov)]);
+
       document.getElementById("f-from-gov").value = "";
       document.getElementById("f-to-gov").value = "";
       document.getElementById("f-route").value = "";
       document.getElementById("f-location").value = "";
+      document.getElementById("f-customer-name").value = "";
+      document.getElementById("f-phone1").value = "";
+      document.getElementById("f-phone2").value = "";
+      document.getElementById("f-shipment-details").value = "";
       document.getElementById("f-driver").value = "";
       document.getElementById("f-notes").value = "";
       document.getElementById("f-date").value = getLocalToday();
@@ -1269,9 +1430,10 @@
     // استيراد Excel
     function downloadExcelTemplate() {
       const sample = [{
-        "التاريخ": getLocalToday(), "من محافظة": "المنصورة", "إلى محافظة": "القاهرة",
-        "خط السير": "العنوان بالتفصيل", "المحافظة": "القاهرة",
-        "شركة الشحن": "الحاج ادريس", "التكلفة": 6000, "السائق": "اسم السائق", "ملاحظات": "", "الحالة": "غير مدفوع (آجل)"
+        "التاريخ": getLocalToday(), "اسم العميل": "أحمد محمد", "هاتف 1": "01000000000", "هاتف 2": "",
+        "من محافظة": "المنصورة", "إلى محافظة": "القاهرة", "خط السير": "العنوان بالتفصيل",
+        "تفاصيل الشحنة": "10 كراتين", "المحافظة": "القاهرة", "شركة الشحن": "الحاج ادريس",
+        "التكلفة": 6000, "السائق": "اسم السائق", "ملاحظات": "", "الحالة": "غير مدفوع (آجل)"
       }];
       const ws = XLSX.utils.json_to_sheet(sample);
       const wb = XLSX.utils.book_new();
@@ -1320,9 +1482,13 @@
           const status = (rawStatus === "مدفوع" || rawStatus.toLowerCase() === "paid") ? "Paid" : "Unpaid (Credit)";
           toInsert.push({
             trip_date,
+            customer_name: String(r["اسم العميل"] || r["customer_name"] || "").trim(),
+            phone1: String(r["هاتف 1"] || r["phone1"] || "").trim(),
+            phone2: String(r["هاتف 2"] || r["phone2"] || "").trim(),
             from_gov: String(r["من محافظة"] || r["from_gov"] || "").trim(),
             to_gov: String(r["إلى محافظة"] || r["to_gov"] || "").trim(),
             route,
+            shipment_details: String(r["تفاصيل الشحنة"] || r["shipment_details"] || "").trim(),
             location_url: String(r["اللوكيشن"] || r["location_url"] || "").trim(),
             governorate: String(r["المحافظة"] || r["governorate"] || "").trim() || "غير محدد",
             company: String(r["شركة الشحن"] || r["الشركة"] || r["company"] || "").trim() || "غير محدد",
@@ -1388,8 +1554,16 @@
           <tr class="border-b hover:bg-slate-50">
             <td class="p-2"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" /></td>
             <td class="p-2">${t.id}</td><td class="p-2">${t.trip_date}</td>
+            <td class="p-2 text-right">
+              <div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div>
+              <div class="text-xs text-slate-500" dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</div>
+            </td>
             <td class="p-2 font-semibold">${formatRouteSpan(t)}</td>
-            <td class="p-2 text-right">${t.route}<div>${locationLink(t.location_url)}</div></td>
+            <td class="p-2 text-right">
+              <div>${t.route}</div>
+              ${t.shipment_details ? `<div class="text-xs text-teal-700 mt-0.5"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}
+              <div>${locationLink(t.location_url)}</div>
+            </td>
             <td class="p-2">${t.governorate}</td><td class="p-2">${t.company}</td><td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
             <td class="p-2">${t.driver || ""}</td><td class="p-2">${whBadge}</td><td class="p-2">${badge}</td>
             <td class="p-2 whitespace-nowrap space-x-2 space-x-reverse">
@@ -1434,10 +1608,14 @@
       document.getElementById("e-id-label").textContent = t.id;
       document.getElementById("e-date").value = t.trip_date;
       document.getElementById("e-gov").value = t.governorate;
+      document.getElementById("e-customer-name").value = t.customer_name || "";
+      document.getElementById("e-phone1").value = t.phone1 || "";
+      document.getElementById("e-phone2").value = t.phone2 || "";
       document.getElementById("e-from-gov").value = t.from_gov || "";
       document.getElementById("e-to-gov").value = t.to_gov || "";
       document.getElementById("e-route").value = t.route;
       document.getElementById("e-location").value = t.location_url || "";
+      document.getElementById("e-shipment-details").value = t.shipment_details || "";
       document.getElementById("e-comp").value = t.company;
       document.getElementById("e-cost").value = t.cost;
       document.getElementById("e-driver").value = t.driver || "";
@@ -1450,14 +1628,20 @@
     async function saveTripEdit() {
       const id = Number(document.getElementById("e-id").value);
       const trip_date = document.getElementById("e-date").value;
+      const from_gov = document.getElementById("e-from-gov").value.trim();
+      const to_gov = document.getElementById("e-to-gov").value.trim();
       const [year, month] = trip_date.split("-").map(Number);
       await db.from("trips").update({
         trip_date,
         governorate: document.getElementById("e-gov").value,
-        from_gov: document.getElementById("e-from-gov").value.trim(),
-        to_gov: document.getElementById("e-to-gov").value.trim(),
+        customer_name: document.getElementById("e-customer-name").value.trim(),
+        phone1: document.getElementById("e-phone1").value.trim(),
+        phone2: document.getElementById("e-phone2").value.trim(),
+        from_gov,
+        to_gov,
         route: document.getElementById("e-route").value.trim(),
         location_url: document.getElementById("e-location").value.trim(),
+        shipment_details: document.getElementById("e-shipment-details").value.trim(),
         company: document.getElementById("e-comp").value,
         cost: parseFloat(document.getElementById("e-cost").value || 0),
         driver: document.getElementById("e-driver").value.trim(),
@@ -1465,6 +1649,7 @@
         notes: document.getElementById("e-notes").value.trim(),
         year, month
       }).eq("id", id);
+      await Promise.all([ensureRouteGovExists(from_gov), ensureRouteGovExists(to_gov)]);
       closeEditModal(); loadLog();
     }
     async function deleteTrip(id) { if (!confirm("حذف النقلة؟")) return; await db.from("trips").delete().eq("id", id); loadLog(); }
@@ -1481,7 +1666,7 @@
         const badge = t.status === "Paid"
           ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`
           : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
-        tbody.innerHTML += `<tr class="border-b hover:bg-slate-50"><td class="p-3"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td><td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td><td class="p-3 text-right">${t.route}</td><td class="p-3">${t.governorate}</td><td class="p-3 font-bold">${Number(t.cost).toLocaleString()}</td><td class="p-3">${t.driver || ""}</td><td class="p-3">${badge}</td></tr>`;
+        tbody.innerHTML += `<tr class="border-b hover:bg-slate-50"><td class="p-3"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td><td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td><td class="p-3 font-bold">${t.customer_name || "-"}</td><td class="p-3 text-right">${t.route}</td><td class="p-3">${t.governorate}</td><td class="p-3 font-bold">${Number(t.cost).toLocaleString()}</td><td class="p-3">${t.driver || ""}</td><td class="p-3">${badge}</td></tr>`;
       });
       updateSelectionBar('monthly');
     }
@@ -1528,7 +1713,7 @@
 
     async function exportMonthlyExcel() {
       const y = Number(document.getElementById("m-year").value), m = Number(document.getElementById("m-month").value), comp = document.getElementById("m-comp").value;
-      const { data } = await db.from("trips").select("id,trip_date,from_gov,to_gov,route,governorate,company,cost,driver,notes,status").eq("year", y).eq("month", m).eq("company", comp).eq("request_status", "confirmed");
+      const { data } = await db.from("trips").select("id,trip_date,customer_name,phone1,phone2,from_gov,to_gov,route,shipment_details,governorate,company,cost,driver,notes,status").eq("year", y).eq("month", m).eq("company", comp).eq("request_status", "confirmed");
       const ws = XLSX.utils.json_to_sheet((data || []).map(r => ({ ...r, status: formatStatus(r.status) })));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`);
       XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
