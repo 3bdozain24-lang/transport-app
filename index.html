@@ -1,15 +1,5 @@
 <button onclick="confirmAllOtherWarehouse()" class="px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
-```[cite: 54]
 
-### التعديلات التي تمت على الملف:
-1. إضافة `id="btn-bulk-confirm-other"` و `hidden` للزر في HTML ليكون مخفياً افتراضياً عن الجميع.
-2. إضافة دالة `canConfirmOtherWarehouse()` للتحقق من أن المستخدم الحالي لديه مخزن `"أخرى"` (أو `"مخزن أخرى"`) ضمن `permissions.warehouses`، أو أن دوره `owner` / `admin`.
-3. استدعاء إظهار/إخفاء الزر تلقائياً داخل `startSession()` وداخل `loadWarehouse()`.
-4. إضافة حماية داخل دالة `confirmAllOtherWarehouse()` نفسها تمنع تنفيذ التأكيد الجماعي وتعرض رسالة تنبيه إذا حاول مستخدم غير مصرح له تشغيلها.
-
-إليك **الكود الكامل** جاهزاً للنسخ والاستبدال في ملف `index.html`:
-
-```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
