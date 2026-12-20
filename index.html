@@ -1709,9 +1709,54 @@
       document.getElementById("s-user-name").value = ""; document.getElementById("s-user-pass").value = ""; loadUsersList(); showToast("تم حفظ المستخدم", "bg-teal-600");
     }
     async function loadUsersList() {
-      const { data } = await db.from("users").select("*").order("id"); allUsersCache = data || [];
-      document.getElementById("users-list").innerHTML = allUsersCache.map(u => `<div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700"><span><b>${u.username}</b> — ${u.role}</span><div class="flex gap-3 text-xs font-bold">${u.role!=='owner'?`<button onclick="deleteUser('${u.username}')" class="text-red-600">حذف</button>`:`<span class="text-amber-600">محمي</span>`}</div></div>`).join("");
-    }
+  const { data } = await db.from("users").select("*").order("id");
+  allUsersCache = data || [];
+  document.getElementById("users-list").innerHTML = allUsersCache.map(u => `
+    <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+      <span><b>${u.username}</b> — ${u.role}</span>
+      <div class="flex gap-3 text-xs font-bold">
+        ${u.role !== 'owner' ? `
+          <button onclick="editUser('${u.username}')" class="text-blue-600 hover:underline">تعديل</button>
+          <button onclick="deleteUser('${u.username}')" class="text-red-600 hover:underline">حذف</button>
+        ` : `<span class="text-amber-600">محمي</span>`}
+      </div>
+    </div>
+  `).join("");
+}
+
+function editUser(username) {
+  const u = allUsersCache.find(x => x.username === username);
+  if (!u) return;
+
+  // تعبئة البيانات الأساسية
+  document.getElementById("s-user-name").value = u.username;
+  document.getElementById("s-user-pass").value = u.password || "";
+  document.getElementById("s-user-role").value = u.role;
+  togglePermsBox();
+
+  const p = typeof u.permissions === "string" ? JSON.parse(u.permissions || "{}") : (u.permissions || {});
+
+  if (u.role === "admin") {
+    document.getElementById("perm-requests").checked = !!p.requests;
+    document.getElementById("perm-pricing").checked = p.pricing === undefined ? true : !!p.pricing;
+    document.getElementById("perm-register").checked = !!p.register;
+    document.getElementById("perm-dashboard").checked = !!p.dashboard;
+    document.getElementById("perm-log").checked = !!p.log;
+    document.getElementById("perm-monthly").checked = !!p.monthly;
+    document.getElementById("perm-annual").checked = !!p.annual;
+    document.getElementById("perm-settings").checked = !!p.settings;
+  } else if (u.role === "user") {
+    document.getElementById("perm-u-request").checked = p.u_request === undefined ? true : !!p.u_request;
+    document.getElementById("perm-u-history").checked = p.u_history === undefined ? true : !!p.u_history;
+    document.getElementById("perm-u-warehouse").checked = !!p.u_warehouse;
+    toggleAssignedWhBox();
+    setCheckedValues("u-assigned-wh", Array.isArray(p.warehouses) ? p.warehouses : []);
+  }
+
+  // الصعود لأعلى نموذج المستخدم
+  document.getElementById("s-user-name").scrollIntoView({ behavior: "smooth", block: "center" });
+  showToast(`تم تحميل صلاحيات ${u.username} للتعديل`, "bg-blue-600");
+}
     async function deleteUser(u) { if (confirm(`حذف ${u}؟`)) { await db.from("users").delete().eq("username", u); loadUsersList(); } }
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
