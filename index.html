@@ -1,30 +1,62 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#15304F">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <title>نظام إدارة حركة النقل والمخازن</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      darkMode: "class",
-      theme: {
-        extend: {
-          colors: {
-            navy: { DEFAULT: "#1E3A5F", dark: "#152a45" }
-          },
-          fontFamily: {
-            cairo: ["Cairo", "sans-serif"]
-          }
-        }
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        navy: { DEFAULT: "#15304F", dark: "#0F2438" },
+        teal: { 50:"#ECFBFA", 100:"#CFF5F2", 200:"#A7EBE6", 500:"#0E9F9F",
+                600:"#0B8B8B", 700:"#0A7474", 800:"#0A5E5E", 900:"#084A4A" },
+        slate: { 50:"#F7F9FC", 100:"#EEF2F7", 200:"#E3E9F1", 300:"#CFD9E5",
+                 400:"#93A2B7", 500:"#6B7C93", 600:"#4E5F76", 700:"#37475C",
+                 800:"#1E2B3D", 900:"#141E2C" }
+      },
+      fontFamily: {
+        cairo: ["IBM Plex Sans Arabic", "Cairo", "sans-serif"],
+        sans:  ["IBM Plex Sans Arabic", "Cairo", "sans-serif"]
+      },
+      borderRadius: { xl:"0.875rem", "2xl":"1.125rem", "3xl":"1.375rem" },
+      boxShadow: {
+        sm: "0 1px 2px rgba(16,32,54,.05)",
+        DEFAULT: "0 8px 24px -16px rgba(16,32,54,.25)"
       }
-    };
+    }
+  }
+};
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <script>
+    /* تحميل المكتبات الثقيلة وقت الحاجة بس */
+    window.__libs = {};
+    function ensureLib(name) {
+      if (window.__libs[name]) return window.__libs[name];
+      const urls = {
+        xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+        chart: "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+      };
+      window.__libs[name] = new Promise(function (res, rej) {
+        const sc = document.createElement("script");
+        sc.src = urls[name];
+        sc.onload = res;
+        sc.onerror = function () { rej(new Error("failed: " + name)); };
+        document.head.appendChild(sc);
+      });
+      return window.__libs[name];
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <style>
+      <style>
     body { font-family: "Cairo", sans-serif; }
     .active-tab { background: rgba(13, 148, 136, 0.14); color: #0D9488; font-weight: 800; }
     .dark .active-tab { background: rgba(13, 148, 136, 0.22); color: #5EEAD4; }
@@ -48,14 +80,14 @@
       </div>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-bold mb-1">اسم المستخدم</label>
-          <input id="login-user" type="text" placeholder="username" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
+          <label for="login-user" class="block text-xs font-bold mb-1">اسم المستخدم</label>
+          <input id="login-user" type="text" placeholder="username" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900">
         </div>
         <div>
           <label class="block text-xs font-bold mb-1">كلمة المرور</label>
           <div class="relative">
-            <input id="login-pass" type="password" placeholder="••••••" onkeypress="if(event.key==='Enter') handleLogin()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-            <button type="button" onclick="toggleLoginPassword()" class="absolute left-3 top-2.5 text-slate-400 text-sm">👁</button>
+            <input id="login-pass" type="password" placeholder="••••••" onkeypress="if(event.key==='Enter') handleLogin()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="••••••">
+            <button type="button" onclick="toggleLoginPassword()" class="absolute left-3 top-2.5 text-slate-400 text-sm" aria-label="إظهار كلمة المرور">👁</button>
           </div>
         </div>
         <p id="login-error" class="hidden text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/30 p-2.5 rounded-xl text-center"></p>
@@ -76,7 +108,7 @@
           <div id="user-badge-name" class="text-xs font-bold text-teal-600"></div>
           <div id="user-badge-role" class="text-[11px] text-slate-400"></div>
         </div>
-        <button onclick="toggleMobileDrawer(false)" class="md:hidden text-xl font-bold text-slate-400">✕</button>
+        <button onclick="toggleMobileDrawer(false)" class="md:hidden text-xl font-bold text-slate-400" aria-label="إغلاق">✕</button>
       </div>
       <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
         <button id="nav-user-request" onclick="showTab('user-request')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"><span>طلب نقلة جديدة</span></button>
@@ -92,7 +124,7 @@
         <button id="nav-settings" onclick="showTab('settings')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">الإعدادات</button>
       </nav>
       <div class="p-3 border-t border-slate-100 dark:border-slate-700 flex gap-2">
-        <button onclick="toggleDarkMode()" class="flex-1 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 font-bold text-sm"><span class="dark-icon-label">🌙</span></button>
+        <button onclick="toggleDarkMode()" class="flex-1 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 font-bold text-sm" aria-label="تبديل الوضع الليلي"><span class="dark-icon-label">🌙</span></button>
         <button onclick="logout()" class="flex-1 h-10 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 font-bold text-xs">خروج</button>
       </div>
     </aside>
@@ -100,8 +132,8 @@
     <!-- الشريط العلوي -->
     <header id="main-header" class="sticky top-0 z-20 md:mr-64 bg-white/90 dark:bg-slate-800/90 backdrop-blur border-b border-slate-200 dark:border-slate-700 px-4 h-16 flex items-center justify-between no-print">
       <div class="flex items-center gap-3">
-        <button onclick="toggleMobileDrawer(true)" class="md:hidden w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 font-bold">☰</button>
-        <button onclick="toggleDesktopSidebar()" class="hidden md:flex w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 items-center justify-center font-bold">☰</button>
+        <button onclick="toggleMobileDrawer(true)" class="md:hidden w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 font-bold" aria-label="القائمة">☰</button>
+        <button onclick="toggleDesktopSidebar()" class="hidden md:flex w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 items-center justify-center font-bold" aria-label="القائمة">☰</button>
         <div>
           <h2 id="top-page-title" class="font-extrabold text-navy dark:text-white text-base">لوحة الإحصائيات</h2>
           <div id="top-breadcrumb" class="text-[11px] text-slate-400">الرئيسية</div>
@@ -109,7 +141,7 @@
       </div>
       <div class="flex items-center gap-2">
         <span id="last-updated-label" class="hidden sm:inline text-[11px] text-slate-400"></span>
-        <button onclick="refreshCurrentTab()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center"><span id="global-refresh-icon">↻</span></button>
+        <button onclick="refreshCurrentTab()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center" aria-label="تحديث"><span id="global-refresh-icon">↻</span></button>
         <div id="top-notif-wrapper" class="relative">
           <button onclick="toggleTopNotifDropdown(event)" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 relative flex items-center justify-center">
             <span>🔔</span>
@@ -142,29 +174,29 @@
           </div>
 
           <div id="req-step-1" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div><label class="block text-xs font-bold mb-1">التاريخ</label><input id="u-date" type="date" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div><label class="block text-xs font-bold mb-1">عدد العربيات</label><input id="u-cars-count" type="number" min="1" value="1" oninput="updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" /></div>
-            <div><label class="block text-xs font-bold mb-1">اسم العميل *</label><input id="u-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('u');updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div><label class="block text-xs font-bold mb-1">هاتف 1 *</label><input id="u-phone1" type="tel" dir="ltr" oninput="updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" /></div>
-            <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">هاتف 2 (اختياري)</label><input id="u-phone2" type="tel" dir="ltr" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" /></div>
+            <div><label for="u-date" class="block text-xs font-bold mb-1">التاريخ</label><input id="u-date" type="date" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div><label for="u-cars-count" class="block text-xs font-bold mb-1">عدد العربيات</label><input id="u-cars-count" type="number" min="1" value="1" oninput="updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold"></div>
+            <div><label for="u-customer-name" class="block text-xs font-bold mb-1">اسم العميل *</label><input id="u-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('u');updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div><label for="u-phone1" class="block text-xs font-bold mb-1">هاتف 1 *</label><input id="u-phone1" type="tel" dir="ltr" oninput="updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left"></div>
+            <div class="md:col-span-2"><label for="u-phone2" class="block text-xs font-bold mb-1">هاتف 2 (اختياري)</label><input id="u-phone2" type="tel" dir="ltr" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left"></div>
           </div>
 
           <div id="req-step-2" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div><label class="block text-xs font-bold mb-1">من محافظة *</label><select id="u-from-gov" onchange="updateReqSummary()" class="egypt-gov-select w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
-            <div><label class="block text-xs font-bold mb-1">إلى محافظة *</label><select id="u-to-gov" onchange="updateReqSummary()" class="egypt-gov-select w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
-            <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">العنوان بالتفصيل *</label><input id="u-route" type="text" oninput="updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">رابط اللوكيشن (اختياري)</label><input id="u-location" type="url" dir="ltr" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" /></div>
+            <div><label class="block text-xs font-bold mb-1" for="u-from-gov">من محافظة *</label><select id="u-from-gov" onchange="updateReqSummary()" class="egypt-gov-select w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
+            <div><label class="block text-xs font-bold mb-1" for="u-to-gov">إلى محافظة *</label><select id="u-to-gov" onchange="updateReqSummary()" class="egypt-gov-select w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
+            <div class="md:col-span-2"><label for="u-route" class="block text-xs font-bold mb-1">العنوان بالتفصيل *</label><input id="u-route" type="text" oninput="updateReqSummary()" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div class="md:col-span-2"><label for="u-location" class="block text-xs font-bold mb-1">رابط اللوكيشن (اختياري)</label><input id="u-location" type="url" dir="ltr" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left"></div>
           </div>
 
           <div id="req-step-3" class="hidden space-y-3 text-sm">
             <div class="bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-2 text-xs font-bold">
-              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="مخزن عام" onchange="updateReqSummary()" class="w-4 h-4 accent-teal-600" /> مخزن عام</label>
-              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="مخزن منتج تام" onchange="updateReqSummary()" class="w-4 h-4 accent-teal-600" /> مخزن منتج تام</label>
-              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="مخزن اصول و مستلزمات" onchange="updateReqSummary()" class="w-4 h-4 accent-teal-600" /> مخزن أصول ومستلزمات</label>
-              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="أخرى" onchange="updateReqSummary()" class="w-4 h-4 accent-amber-600" /> أخرى</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="مخزن عام" onchange="updateReqSummary()" class="w-4 h-4 accent-teal-600"> مخزن عام</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="مخزن منتج تام" onchange="updateReqSummary()" class="w-4 h-4 accent-teal-600"> مخزن منتج تام</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="مخزن اصول و مستلزمات" onchange="updateReqSummary()" class="w-4 h-4 accent-teal-600"> مخزن أصول ومستلزمات</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="u-wh" value="أخرى" onchange="updateReqSummary()" class="w-4 h-4 accent-amber-600"> أخرى</label>
             </div>
-            <div><label class="block text-xs font-bold mb-1">تفاصيل الشحنة *</label><textarea id="u-shipment-details" rows="3" oninput="updateReqSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea></div>
-            <div><label class="block text-xs font-bold mb-1">ملاحظات</label><input id="u-notes" type="text" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
+            <div><label class="block text-xs font-bold mb-1" for="u-shipment-details">تفاصيل الشحنة *</label><textarea id="u-shipment-details" rows="3" oninput="updateReqSummary()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea></div>
+            <div><label for="u-notes" class="block text-xs font-bold mb-1">ملاحظات</label><input id="u-notes" type="text" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
           </div>
 
           <div id="req-step-4" class="hidden space-y-3 text-sm">
@@ -184,8 +216,8 @@
       <!-- 2. طلباتي -->
       <section id="tab-user-history" class="tab-section hidden space-y-4">
         <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm flex flex-wrap gap-2">
-          <input id="uh-search" type="text" oninput="renderUserHistory()" placeholder="بحث..." class="flex-1 min-w-[180px] h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" />
-          <select id="uh-status-filter" onchange="renderUserHistory()" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm">
+          <input id="uh-search" type="text" oninput="renderUserHistory()" placeholder="بحث..." class="flex-1 min-w-[180px] h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" aria-label="بحث...">
+          <select id="uh-status-filter" onchange="renderUserHistory()" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" aria-label="حقل">
             <option value="all">الكل</option>
             <option value="pending">قيد المراجعة</option>
             <option value="confirmed">مؤكدة</option>
@@ -207,8 +239,7 @@
       <section id="tab-warehouse" class="tab-section hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-extrabold text-navy dark:text-white">شحنات بانتظار التأكيد (<span id="wh-pending-counter">0</span>)</div>
-          <button onclick="confirmAllOtherWarehouse()" class="px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
-          <button id="btn-bulk-confirm-other" onclick="confirmAllOtherWarehouse()" class="hidden px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
+                    <button id="btn-bulk-confirm-other" onclick="confirmAllOtherWarehouse()" class="hidden px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
         </div>
         <div id="wh-pending-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
 
@@ -218,17 +249,17 @@
             <button onclick="exportWarehouseExcel()" class="px-4 h-9 rounded-xl bg-teal-600 text-white text-xs font-bold">تصدير Excel</button>
           </div>
           <div id="wh-admin-filter-box" class="hidden flex flex-wrap gap-3 text-xs font-bold bg-slate-50 dark:bg-slate-900 p-2.5 rounded-xl">
-            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="مخزن عام" onchange="resetWhPageAndRender()" /> مخزن عام</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="مخزن منتج تام" onchange="resetWhPageAndRender()" /> منتج تام</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="مخزن اصول و مستلزمات" onchange="resetWhPageAndRender()" /> أصول ومستلزمات</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="أخرى" onchange="resetWhPageAndRender()" /> أخرى</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="مخزن عام" onchange="resetWhPageAndRender()"> مخزن عام</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="مخزن منتج تام" onchange="resetWhPageAndRender()"> منتج تام</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="مخزن اصول و مستلزمات" onchange="resetWhPageAndRender()"> أصول ومستلزمات</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" name="wh-exp-filter" value="أخرى" onchange="resetWhPageAndRender()"> أخرى</label>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
-            <input id="wh-search" type="text" oninput="resetWhPageAndRender()" placeholder="بحث..." class="col-span-2 md:col-span-1 h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-            <input id="wh-from-date" type="date" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-            <input id="wh-to-date" type="date" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-            <input id="wh-filter-month" type="month" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-            <input id="wh-filter-year" type="number" oninput="resetWhPageAndRender()" placeholder="السنة" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center" />
+            <input id="wh-search" type="text" oninput="resetWhPageAndRender()" placeholder="بحث..." class="col-span-2 md:col-span-1 h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="بحث...">
+            <input id="wh-from-date" type="date" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="حقل">
+            <input id="wh-to-date" type="date" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="حقل">
+            <input id="wh-filter-month" type="month" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="حقل">
+            <input id="wh-filter-year" type="number" oninput="resetWhPageAndRender()" placeholder="السنة" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center" aria-label="السنة">
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-center">
@@ -242,9 +273,9 @@
           <div id="wh-pagination-bar" class="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm border-t border-slate-100 dark:border-slate-700">
             <div class="flex items-center gap-2">
               <span class="text-slate-500 font-semibold">عدد النتائج:</span>
-              <select id="wh-page-size" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold">
+              <select id="wh-page-size" onchange="resetWhPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" aria-label="حقل">
                 <option value="15">15</option>
-                <option value="30" selected>30</option>
+                <option value="30" selected="">30</option>
                 <option value="50">50</option>
                 <option value="all">الكل</option>
               </select>
@@ -291,32 +322,32 @@
             <h3 class="font-extrabold text-navy dark:text-white">تسجيل نقلة مباشرة</h3>
             <div class="flex gap-2">
               <button onclick="downloadExcelTemplate()" class="px-3 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">قالب Excel</button>
-              <label class="px-3 h-9 rounded-xl bg-teal-600 text-white text-xs font-bold flex items-center cursor-pointer">استيراد Excel<input type="file" accept=".xlsx,.xls,.csv" onchange="importExcelFile(event)" class="hidden" /></label>
+              <label class="px-3 h-9 rounded-xl bg-teal-600 text-white text-xs font-bold flex items-center cursor-pointer">استيراد Excel<input type="file" accept=".xlsx,.xls,.csv" onchange="importExcelFile(event)" class="hidden"></label>
             </div>
           </div>
           <div id="excel-import-status" class="hidden text-xs font-bold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200 p-2.5 rounded-xl"></div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div><label class="block text-xs font-bold mb-1">التاريخ</label><input id="f-date" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div><label class="block text-xs font-bold mb-1">عدد العربيات</label><input id="f-cars-count" type="number" min="1" value="1" oninput="onGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" /></div>
-            <div><label class="block text-xs font-bold mb-1">المحافظة المسعّرة</label><select id="f-gov" onchange="onGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
-            <div><label class="block text-xs font-bold mb-1">اسم العميل *</label><input id="f-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('f')" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div><label class="block text-xs font-bold mb-1">هاتف 1 *</label><input id="f-phone1" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" /></div>
-            <div><label class="block text-xs font-bold mb-1">هاتف 2</label><input id="f-phone2" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" /></div>
-            <div><label class="block text-xs font-bold mb-1">من محافظة *</label><select id="f-from-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
-            <div><label class="block text-xs font-bold mb-1">إلى محافظة *</label><select id="f-to-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
-            <div><label class="block text-xs font-bold mb-1">شركة الشحن</label><select id="f-comp" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
-            <div><label class="block text-xs font-bold mb-1">التكلفة (ج.م)</label><input id="f-cost" type="number" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" /></div>
-            <div><label class="block text-xs font-bold mb-1">السائق</label><input id="f-driver" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div><label class="block text-xs font-bold mb-1">رابط اللوكيشن</label><input id="f-location" type="url" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" /></div>
+            <div><label for="f-date" class="block text-xs font-bold mb-1">التاريخ</label><input id="f-date" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div><label for="f-cars-count" class="block text-xs font-bold mb-1">عدد العربيات</label><input id="f-cars-count" type="number" min="1" value="1" oninput="onGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold"></div>
+            <div><label class="block text-xs font-bold mb-1" for="f-gov">المحافظة المسعّرة</label><select id="f-gov" onchange="onGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
+            <div><label for="f-customer-name" class="block text-xs font-bold mb-1">اسم العميل *</label><input id="f-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('f')" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div><label for="f-phone1" class="block text-xs font-bold mb-1">هاتف 1 *</label><input id="f-phone1" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left"></div>
+            <div><label for="f-phone2" class="block text-xs font-bold mb-1">هاتف 2</label><input id="f-phone2" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left"></div>
+            <div><label class="block text-xs font-bold mb-1" for="f-from-gov">من محافظة *</label><select id="f-from-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
+            <div><label class="block text-xs font-bold mb-1" for="f-to-gov">إلى محافظة *</label><select id="f-to-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
+            <div><label class="block text-xs font-bold mb-1" for="f-comp">شركة الشحن</label><select id="f-comp" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select></div>
+            <div><label for="f-cost" class="block text-xs font-bold mb-1">التكلفة (ج.م)</label><input id="f-cost" type="number" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold"></div>
+            <div><label for="f-driver" class="block text-xs font-bold mb-1">السائق</label><input id="f-driver" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div><label for="f-location" class="block text-xs font-bold mb-1">رابط اللوكيشن</label><input id="f-location" type="url" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left"></div>
             <div class="md:col-span-3 bg-slate-50 dark:bg-slate-900 p-3 rounded-xl flex flex-wrap gap-4 text-xs font-bold">
-              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="مخزن عام" class="w-4 h-4 accent-teal-600" /> مخزن عام</label>
-              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="مخزن منتج تام" class="w-4 h-4 accent-teal-600" /> مخزن منتج تام</label>
-              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="مخزن اصول و مستلزمات" class="w-4 h-4 accent-teal-600" /> مخزن أصول ومستلزمات</label>
-              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="أخرى" class="w-4 h-4 accent-amber-600" /> أخرى</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="مخزن عام" class="w-4 h-4 accent-teal-600"> مخزن عام</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="مخزن منتج تام" class="w-4 h-4 accent-teal-600"> مخزن منتج تام</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="مخزن اصول و مستلزمات" class="w-4 h-4 accent-teal-600"> مخزن أصول ومستلزمات</label>
+              <label class="flex items-center gap-2"><input type="checkbox" name="f-wh" value="أخرى" class="w-4 h-4 accent-amber-600"> أخرى</label>
             </div>
-            <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">العنوان *</label><input id="f-route" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div><label class="block text-xs font-bold mb-1">ملاحظات</label><input id="f-notes" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" /></div>
-            <div class="md:col-span-3"><label class="block text-xs font-bold mb-1">تفاصيل الشحنة *</label><textarea id="f-shipment-details" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea></div>
+            <div class="md:col-span-2"><label for="f-route" class="block text-xs font-bold mb-1">العنوان *</label><input id="f-route" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div><label for="f-notes" class="block text-xs font-bold mb-1">ملاحظات</label><input id="f-notes" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></div>
+            <div class="md:col-span-3"><label class="block text-xs font-bold mb-1" for="f-shipment-details">تفاصيل الشحنة *</label><textarea id="f-shipment-details" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></textarea></div>
           </div>
           <div class="flex flex-wrap gap-2">
             <button onclick="saveTrip(false)" class="flex-1 h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">حفظ النقلة فوراً</button>
@@ -363,19 +394,19 @@
       <section id="tab-log" class="tab-section hidden space-y-4">
         <div class="sticky top-16 z-10 md:static bg-white dark:bg-slate-800 rounded-2xl shadow-sm p-4 border border-slate-200/70 dark:border-slate-700 space-y-3">
           <div class="flex flex-wrap gap-2 items-center justify-between">
-            <input id="log-search" type="text" oninput="resetLogPageAndRender()" placeholder="بحث سريع (اضغط / للتركيز)..." class="flex-1 min-w-[200px] h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" />
+            <input id="log-search" type="text" oninput="resetLogPageAndRender()" placeholder="بحث سريع (اضغط / للتركيز)..." class="flex-1 min-w-[200px] h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" aria-label="بحث سريع (اضغط / للتركيز)...">
             <div class="flex items-center gap-2 w-full sm:w-auto">
               <button onclick="bulkMarkPaid()" class="flex-1 sm:flex-none bg-teal-600 hover:bg-teal-700 text-white px-3 h-11 rounded-xl text-xs font-bold">تعليم المحدد مدفوع</button>
               <button onclick="bulkDeleteLog()" class="flex-1 sm:flex-none bg-red-600 hover:bg-red-700 text-white px-3 h-11 rounded-xl text-xs font-bold">حذف المحدد</button>
             </div>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
-            <input id="log-from-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
-            <input id="log-to-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
-            <input id="log-filter-month" type="month" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
-            <input id="log-filter-year" type="number" placeholder="السنة" oninput="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center" />
-            <select id="log-filter-comp" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"><option value="all">كل الشركات</option></select>
-            <select id="log-filter-status" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">
+            <input id="log-from-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
+            <input id="log-to-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
+            <input id="log-filter-month" type="month" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
+            <input id="log-filter-year" type="number" placeholder="السنة" oninput="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center" aria-label="السنة">
+            <select id="log-filter-comp" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل"><option value="all">كل الشركات</option></select>
+            <select id="log-filter-status" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
               <option value="all">كل الحالات</option>
               <option value="Paid">مدفوع</option>
               <option value="Unpaid (Credit)">غير مدفوع</option>
@@ -393,7 +424,7 @@
           <table class="w-full text-sm text-center border-collapse">
             <thead class="bg-slate-50 dark:bg-slate-900 sticky top-0">
               <tr class="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700 text-xs">
-                <th class="py-3 px-2"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer" /></th>
+                <th class="py-3 px-2"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer"></th>
                 <th class="py-3 px-2 font-bold">م</th>
                 <th class="py-3 px-2 font-bold">التاريخ</th>
                 <th class="py-3 px-2 font-bold text-right">العميل</th>
@@ -416,9 +447,9 @@
         <div id="log-pagination-bar" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 p-3 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
           <div class="flex items-center gap-2">
             <span class="text-slate-500 dark:text-slate-400 font-semibold">عدد النتائج:</span>
-            <select id="log-page-size" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold">
+            <select id="log-page-size" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" aria-label="حقل">
               <option value="15">15</option>
-              <option value="30" selected>30</option>
+              <option value="30" selected="">30</option>
               <option value="50">50</option>
               <option value="all">الكل</option>
             </select>
@@ -435,9 +466,9 @@
       <!-- 9. التقرير الشهري والسداد -->
       <section id="tab-monthly" class="tab-section hidden space-y-4">
         <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm flex flex-wrap gap-2 items-center">
-          <input id="m-year" type="number" class="w-24 h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" />
-          <input id="m-month" type="number" min="1" max="12" class="w-20 h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" />
-          <select id="m-comp" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold"></select>
+          <input id="m-year" type="number" class="w-24 h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" aria-label="حقل">
+          <input id="m-month" type="number" min="1" max="12" class="w-20 h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" aria-label="حقل">
+          <select id="m-comp" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" aria-label="حقل"></select>
           <button onclick="loadMonthly()" class="px-4 h-10 rounded-xl bg-navy text-white text-xs font-bold">عرض</button>
           <button onclick="openPaymentModal()" class="px-4 h-10 rounded-xl bg-purple-700 text-white text-xs font-bold">سداد دفعة</button>
           <button onclick="exportMonthlyExcel()" class="px-4 h-10 rounded-xl bg-teal-600 text-white text-xs font-bold">Excel</button>
@@ -451,7 +482,7 @@
         <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm overflow-x-auto">
           <table class="w-full text-sm text-center">
             <thead class="bg-slate-50 dark:bg-slate-900 text-xs text-slate-500">
-              <tr><th class="p-3"><input type="checkbox" onchange="toggleSelectAll('monthly', this.checked)" /></th><th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3 text-right">العميل</th><th class="p-3 text-right">المسار</th><th class="p-3">العربيات</th><th class="p-3">التكلفة</th><th class="p-3">السائق</th><th class="p-3">الحالة</th></tr>
+              <tr><th class="p-3"><input type="checkbox" onchange="toggleSelectAll('monthly', this.checked)"></th><th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3 text-right">العميل</th><th class="p-3 text-right">المسار</th><th class="p-3">العربيات</th><th class="p-3">التكلفة</th><th class="p-3">السائق</th><th class="p-3">الحالة</th></tr>
             </thead>
             <tbody id="monthly-table-body" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
           </table>
@@ -461,11 +492,11 @@
       <!-- 10. التقرير السنوي -->
       <section id="tab-annual" class="tab-section hidden space-y-4">
         <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm flex flex-wrap gap-2 items-center">
-          <input id="a-year" type="number" class="w-24 h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" />
-          <select id="a-month" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900">
+          <input id="a-year" type="number" class="w-24 h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-bold" aria-label="حقل">
+          <select id="a-month" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="حقل">
             <option value="all">كل الشهور</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option>
           </select>
-          <select id="a-comp" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"></select>
+          <select id="a-comp" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="حقل"></select>
           <button onclick="loadAnnualReport()" class="px-4 h-10 rounded-xl bg-navy text-white text-xs font-bold">عرض</button>
           <button onclick="exportAnnualExcel()" class="px-4 h-10 rounded-xl bg-teal-600 text-white text-xs font-bold">Excel</button>
         </div>
@@ -498,38 +529,38 @@
         <div id="stab-companies" class="stab-panel space-y-4">
           <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm space-y-3">
             <h3 class="font-extrabold text-navy dark:text-white">شركات الشحن</h3>
-            <input type="hidden" id="s-comp-id" /><input type="hidden" id="s-comp-old-name" />
+            <input type="hidden" id="s-comp-id"><input type="hidden" id="s-comp-old-name">
             <div class="flex flex-wrap gap-2">
-              <input id="s-comp-name" type="text" placeholder="اسم الشركة" class="flex-1 min-w-[180px] h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
+              <input id="s-comp-name" type="text" placeholder="اسم الشركة" class="flex-1 min-w-[180px] h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="اسم الشركة">
               <button onclick="saveCompanyFromSettings()" class="px-4 h-10 bg-teal-600 text-white rounded-xl font-bold text-sm">حفظ</button>
               <button id="s-comp-cancel-btn" onclick="resetCompanyForm()" class="hidden px-4 h-10 bg-slate-200 dark:bg-slate-700 rounded-xl font-bold text-sm">إلغاء</button>
             </div>
-            <input id="s-comp-search" type="text" oninput="renderCompaniesSettingsList()" placeholder="بحث في الشركات..." class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs" />
+            <input id="s-comp-search" type="text" oninput="renderCompaniesSettingsList()" placeholder="بحث في الشركات..." class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs" aria-label="بحث في الشركات...">
             <div id="settings-companies-list" class="space-y-2"></div>
           </div>
 
           <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm space-y-3">
             <h3 class="font-extrabold text-navy dark:text-white">تسعير المحافظات</h3>
             <div class="flex flex-wrap gap-2">
-              <input id="s-gov-name" type="text" placeholder="اسم المحافظة" class="flex-1 min-w-[160px] h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-              <input id="s-gov-price" type="number" placeholder="السعر (ج.م)" class="w-36 h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
+              <input id="s-gov-name" type="text" placeholder="اسم المحافظة" class="flex-1 min-w-[160px] h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="اسم المحافظة">
+              <input id="s-gov-price" type="number" placeholder="السعر (ج.م)" class="w-36 h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="السعر (ج.م)">
               <button onclick="saveGovPrice()" class="px-4 h-10 bg-navy text-white rounded-xl font-bold text-sm">حفظ السعر</button>
             </div>
           </div>
         </div>
 
         <div id="stab-customers" class="stab-panel hidden bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm space-y-3">
-          <input type="hidden" id="s-cust-id" />
+          <input type="hidden" id="s-cust-id">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <input id="s-cust-name" type="text" placeholder="اسم العميل" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-            <input id="s-cust-phone1" type="tel" dir="ltr" placeholder="هاتف 1" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" />
-            <input id="s-cust-phone2" type="tel" dir="ltr" placeholder="هاتف 2" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" />
+            <input id="s-cust-name" type="text" placeholder="اسم العميل" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="اسم العميل">
+            <input id="s-cust-phone1" type="tel" dir="ltr" placeholder="هاتف 1" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" aria-label="هاتف 1">
+            <input id="s-cust-phone2" type="tel" dir="ltr" placeholder="هاتف 2" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-left" aria-label="هاتف 2">
           </div>
           <div class="flex gap-2">
             <button onclick="saveCustomerFromSettings()" class="px-4 h-10 bg-teal-600 text-white rounded-xl font-bold text-sm">حفظ العميل</button>
             <button id="s-cust-cancel-btn" onclick="resetCustomerForm()" class="hidden px-4 h-10 bg-slate-200 dark:bg-slate-700 rounded-xl font-bold text-sm">إلغاء</button>
           </div>
-          <input id="s-cust-search" type="text" oninput="renderCustomersSettingsList()" placeholder="بحث في العملاء..." class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs" />
+          <input id="s-cust-search" type="text" oninput="renderCustomersSettingsList()" placeholder="بحث في العملاء..." class="w-full h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs" aria-label="بحث في العملاء...">
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-center">
               <thead class="bg-slate-50 dark:bg-slate-900 text-xs"><tr><th class="p-2">الاسم</th><th class="p-2">هاتف 1</th><th class="p-2">هاتف 2</th><th class="p-2">إجراء</th></tr></thead>
@@ -540,9 +571,9 @@
 
         <div id="stab-users" class="stab-panel hidden bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm space-y-3">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
-            <input id="s-user-name" type="text" placeholder="اسم المستخدم" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" />
-            <input id="s-user-pass" type="text" placeholder="كلمة المرور" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" />
-            <select id="s-user-role" onchange="togglePermsBox()" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">
+            <input id="s-user-name" type="text" placeholder="اسم المستخدم" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900" aria-label="اسم المستخدم">
+            <input id="s-user-pass" type="text" placeholder="كلمة المرور" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="كلمة المرور">
+            <select id="s-user-role" onchange="togglePermsBox()" class="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
               <option value="user">user (مستخدم / يوسر مخزن)</option>
               <option value="admin">admin (مدير بصلاحيات)</option>
               <option value="owner">owner (مالك)</option>
@@ -551,28 +582,28 @@
           <div id="admin-perms-box" class="bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-700 mb-3">
             <div id="user-perms-group" class="space-y-3">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-request" checked class="w-4 h-4 accent-teal-600" /> طلب نقلة جديدة</label>
-                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-history" checked class="w-4 h-4 accent-teal-600" /> متابعة طلباتي</label>
-                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-warehouse" onchange="toggleAssignedWhBox()" class="w-4 h-4 accent-amber-600" /> صلاحية المخازن</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-request" checked="" class="w-4 h-4 accent-teal-600"> طلب نقلة جديدة</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-history" checked="" class="w-4 h-4 accent-teal-600"> متابعة طلباتي</label>
+                <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-u-warehouse" onchange="toggleAssignedWhBox()" class="w-4 h-4 accent-amber-600"> صلاحية المخازن</label>
               </div>
               <div id="assigned-wh-box" class="hidden pt-2 border-t border-slate-200 dark:border-slate-700">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن عام" class="w-4 h-4 accent-amber-600" /> مخزن عام</label>
-                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن منتج تام" class="w-4 h-4 accent-amber-600" /> مخزن منتج تام</label>
-                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن اصول و مستلزمات" class="w-4 h-4 accent-amber-600" /> مخزن أصول ومستلزمات</label>
-                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="أخرى" class="w-4 h-4 accent-amber-600" /> أخرى</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن عام" class="w-4 h-4 accent-amber-600"> مخزن عام</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن منتج تام" class="w-4 h-4 accent-amber-600"> مخزن منتج تام</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن اصول و مستلزمات" class="w-4 h-4 accent-amber-600"> مخزن أصول ومستلزمات</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="أخرى" class="w-4 h-4 accent-amber-600"> أخرى</label>
                 </div>
               </div>
             </div>
             <div id="admin-perms-group" class="hidden grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-requests" checked class="w-4 h-4 accent-teal-600" /> طلبات النقل</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-pricing" checked class="w-4 h-4 accent-amber-600" /> التسعير</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-register" checked class="w-4 h-4 accent-teal-600" /> تسجيل نقلة</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-dashboard" checked class="w-4 h-4 accent-teal-600" /> الإحصائيات</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-log" checked class="w-4 h-4 accent-teal-600" /> سجل الحركة</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-monthly" checked class="w-4 h-4 accent-teal-600" /> التقرير والسداد</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-annual" checked class="w-4 h-4 accent-teal-600" /> السنوي</label>
-              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-settings" class="w-4 h-4 accent-teal-600" /> الإعدادات</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-requests" checked="" class="w-4 h-4 accent-teal-600"> طلبات النقل</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-pricing" checked="" class="w-4 h-4 accent-amber-600"> التسعير</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-register" checked="" class="w-4 h-4 accent-teal-600"> تسجيل نقلة</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-dashboard" checked="" class="w-4 h-4 accent-teal-600"> الإحصائيات</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-log" checked="" class="w-4 h-4 accent-teal-600"> سجل الحركة</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-monthly" checked="" class="w-4 h-4 accent-teal-600"> التقرير والسداد</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-annual" checked="" class="w-4 h-4 accent-teal-600"> السنوي</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="perm-settings" class="w-4 h-4 accent-teal-600"> الإعدادات</label>
             </div>
           </div>
           <button onclick="saveUser()" class="bg-navy text-white px-6 h-10 rounded-xl font-bold text-sm mb-4">حفظ المستخدم</button>
@@ -590,13 +621,13 @@
           <h3 id="td-title" class="text-lg font-extrabold text-navy dark:text-white">تفاصيل النقلة #</h3>
           <p id="td-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeAllModals()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 font-bold text-lg">✕</button>
+        <button type="button" onclick="closeAllModals()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-600 dark:text-slate-200 font-bold text-lg" aria-label="إغلاق">✕</button>
       </div>
       <div id="td-content" class="space-y-3 text-sm"></div>
       <div id="td-pricing-box" class="hidden bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 p-3.5 rounded-2xl space-y-2">
         <label class="block text-xs font-extrabold text-amber-800 dark:text-amber-300">تسعير النقلة مباشرة (ج.م)</label>
         <div class="flex gap-2">
-          <input id="td-price-input" type="number" placeholder="أدخل السعر (ج.م)" class="flex-1 h-11 px-3 rounded-xl border border-amber-300 dark:border-amber-600 bg-white dark:bg-slate-900 font-bold text-center" />
+          <input id="td-price-input" type="number" placeholder="أدخل السعر (ج.م)" class="flex-1 h-11 px-3 rounded-xl border border-amber-300 dark:border-amber-600 bg-white dark:bg-slate-900 font-bold text-center" aria-label="أدخل السعر (ج.م)">
           <button id="td-price-btn" type="button" class="px-5 h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm">اعتماد التسعير</button>
         </div>
       </div>
@@ -609,12 +640,12 @@
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-2">
         <h3 class="text-lg font-extrabold text-navy dark:text-white">تأكيد <span id="wh-name-label" class="text-teal-600"></span></h3>
-        <button onclick="closeAllModals()" class="text-slate-400 hover:text-red-500 text-lg font-bold">✕</button>
+        <button onclick="closeAllModals()" class="text-slate-400 hover:text-red-500 text-lg font-bold" aria-label="إغلاق">✕</button>
       </div>
       <p class="text-xs text-slate-500 mb-2">نقلة رقم #<span id="wh-id-label"></span></p>
       <p id="wh-info" class="text-xs bg-slate-50 dark:bg-slate-900 p-3 rounded-xl mb-4"></p>
-      <input type="hidden" id="wh-id" /><input type="hidden" id="wh-name" /><input type="hidden" id="wh-action" />
-      <label class="block text-sm font-semibold mb-1">ملاحظة بمحتويات الحمولة *</label>
+      <input type="hidden" id="wh-id"><input type="hidden" id="wh-name"><input type="hidden" id="wh-action">
+      <label class="block text-sm font-semibold mb-1" for="wh-notes">ملاحظة بمحتويات الحمولة *</label>
       <textarea id="wh-notes" rows="3" placeholder="الأصناف، الكميات، الحالة..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></textarea>
       <div class="flex gap-2 mt-5">
         <button id="wh-submit-btn" onclick="submitWarehouseConfirm()" class="flex-1 h-11 bg-teal-600 hover:bg-teal-700 text-white rounded-xl font-bold">تأكيد</button>
@@ -627,15 +658,15 @@
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-lg font-extrabold text-navy dark:text-white">اعتماد طلب النقل #<span id="cr-id-label"></span></h3>
-        <button onclick="closeAllModals()" class="text-slate-400 hover:text-red-500 text-lg font-bold">✕</button>
+        <button onclick="closeAllModals()" class="text-slate-400 hover:text-red-500 text-lg font-bold" aria-label="إغلاق">✕</button>
       </div>
       <div id="cr-route-info" class="text-xs bg-slate-50 dark:bg-slate-900 p-3 rounded-xl mb-4 space-y-1"></div>
-      <input type="hidden" id="cr-id" />
+      <input type="hidden" id="cr-id">
       <div class="space-y-3">
-        <div><label class="block text-xs font-bold mb-1">المحافظة المسعّرة *</label><select id="cr-gov" onchange="onConfirmGovChange()" class="w-full h-10 px-3 rounded-xl border border-teal-400 bg-teal-50/40 dark:bg-teal-900/20 font-semibold"></select></div>
-        <div><label class="block text-xs font-bold mb-1">شركة الشحن</label><select id="cr-comp" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
-        <div><label class="block text-xs font-bold mb-1">إجمالي التكلفة (ج.م)</label><input id="cr-cost" type="number" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" /></div>
-        <div><label class="block text-xs font-bold mb-1">اسم السائق *</label><input id="cr-driver" type="text" placeholder="اسم السائق" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" /></div>
+        <div><label class="block text-xs font-bold mb-1" for="cr-gov">المحافظة المسعّرة *</label><select id="cr-gov" onchange="onConfirmGovChange()" class="w-full h-10 px-3 rounded-xl border border-teal-400 bg-teal-50/40 dark:bg-teal-900/20 font-semibold"></select></div>
+        <div><label class="block text-xs font-bold mb-1" for="cr-comp">شركة الشحن</label><select id="cr-comp" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
+        <div><label for="cr-cost" class="block text-xs font-bold mb-1">إجمالي التكلفة (ج.م)</label><input id="cr-cost" type="number" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold"></div>
+        <div><label for="cr-driver" class="block text-xs font-bold mb-1">اسم السائق *</label><input id="cr-driver" type="text" placeholder="اسم السائق" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></div>
       </div>
       <div class="flex gap-2 mt-5">
         <button onclick="confirmAdminRequest()" class="flex-1 h-11 bg-teal-600 text-white rounded-xl font-bold">تأكيد وإشعار المستخدم</button>
@@ -647,8 +678,8 @@
   <div id="reject-modal" class="app-modal hidden fixed inset-0 bg-black/60 backdrop-blur-[1px] flex items-center justify-center p-4 z-[60] no-print">
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 w-full max-w-md">
       <h3 class="text-lg font-extrabold text-red-600 mb-2">رفض طلب النقل #<span id="rej-id-label"></span></h3>
-      <input type="hidden" id="rej-id" />
-      <label class="block text-sm font-semibold mb-1">سبب الرفض</label>
+      <input type="hidden" id="rej-id">
+      <label class="block text-sm font-semibold mb-1" for="rej-reason">سبب الرفض</label>
       <textarea id="rej-reason" rows="3" placeholder="اكتب سبب رفض النقلة ليصل للمستخدم..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></textarea>
       <div class="flex gap-2 mt-4">
         <button onclick="submitRejectRequest()" class="flex-1 h-11 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold">تأكيد الرفض</button>
@@ -661,32 +692,32 @@
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-extrabold text-navy dark:text-white">تعديل النقلة #<span id="e-id-label"></span></h3>
-        <button onclick="closeAllModals()" class="text-slate-400 hover:text-red-500 text-lg font-bold">✕</button>
+        <button onclick="closeAllModals()" class="text-slate-400 hover:text-red-500 text-lg font-bold" aria-label="إغلاق">✕</button>
       </div>
-      <input type="hidden" id="e-id" />
+      <input type="hidden" id="e-id">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-        <div><label class="block text-xs font-bold mb-1">التاريخ</label><input id="e-date" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" /></div>
-        <div><label class="block text-xs font-bold mb-1">عدد العربيات</label><input id="e-cars-count" type="number" min="1" value="1" oninput="onEditGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center font-bold" /></div>
-        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">المحافظة المسعّرة</label><select id="e-gov" onchange="onEditGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
-        <div><label class="block text-xs font-bold mb-1">العميل</label><input id="e-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('e')" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" /></div>
-        <div><label class="block text-xs font-bold mb-1">هاتف 1</label><input id="e-phone1" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-left" /></div>
-        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">هاتف 2</label><input id="e-phone2" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-left" /></div>
-        <div><label class="block text-xs font-bold mb-1">من محافظة</label><select id="e-from-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
-        <div><label class="block text-xs font-bold mb-1">إلى محافظة</label><select id="e-to-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
+        <div><label for="e-date" class="block text-xs font-bold mb-1">التاريخ</label><input id="e-date" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></div>
+        <div><label for="e-cars-count" class="block text-xs font-bold mb-1">عدد العربيات</label><input id="e-cars-count" type="number" min="1" value="1" oninput="onEditGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center font-bold"></div>
+        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1" for="e-gov">المحافظة المسعّرة</label><select id="e-gov" onchange="onEditGovChange()" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
+        <div><label for="e-customer-name" class="block text-xs font-bold mb-1">العميل</label><input id="e-customer-name" type="text" list="customers-list" oninput="onCustomerNameInput('e')" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></div>
+        <div><label for="e-phone1" class="block text-xs font-bold mb-1">هاتف 1</label><input id="e-phone1" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-left"></div>
+        <div class="md:col-span-2"><label for="e-phone2" class="block text-xs font-bold mb-1">هاتف 2</label><input id="e-phone2" type="tel" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-left"></div>
+        <div><label class="block text-xs font-bold mb-1" for="e-from-gov">من محافظة</label><select id="e-from-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
+        <div><label class="block text-xs font-bold mb-1" for="e-to-gov">إلى محافظة</label><select id="e-to-gov" class="egypt-gov-select w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
         <div class="md:col-span-2 bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-2 text-xs">
-          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="مخزن عام" class="w-4 h-4 accent-teal-600" /> مخزن عام</label>
-          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="مخزن منتج تام" class="w-4 h-4 accent-teal-600" /> مخزن منتج تام</label>
-          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="مخزن اصول و مستلزمات" class="w-4 h-4 accent-teal-600" /> مخزن أصول ومستلزمات</label>
-          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="أخرى" class="w-4 h-4 accent-amber-600" /> أخرى</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="مخزن عام" class="w-4 h-4 accent-teal-600"> مخزن عام</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="مخزن منتج تام" class="w-4 h-4 accent-teal-600"> مخزن منتج تام</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="مخزن اصول و مستلزمات" class="w-4 h-4 accent-teal-600"> مخزن أصول ومستلزمات</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="e-wh" value="أخرى" class="w-4 h-4 accent-amber-600"> أخرى</label>
         </div>
-        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">العنوان</label><input id="e-route" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" /></div>
-        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">رابط اللوكيشن</label><input id="e-location" type="url" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-left" /></div>
-        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">تفاصيل الشحنة</label><textarea id="e-shipment-details" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></textarea></div>
-        <div><label class="block text-xs font-bold mb-1">شركة الشحن</label><select id="e-comp" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
-        <div><label class="block text-xs font-bold mb-1">التكلفة</label><input id="e-cost" type="number" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" /></div>
-        <div><label class="block text-xs font-bold mb-1">السائق</label><input id="e-driver" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" /></div>
-        <div><label class="block text-xs font-bold mb-1">الحالة</label><select id="e-status" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"><option value="Unpaid (Credit)">غير مدفوع</option><option value="Paid">مدفوع</option></select></div>
-        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1">ملاحظات</label><input id="e-notes" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" /></div>
+        <div class="md:col-span-2"><label for="e-route" class="block text-xs font-bold mb-1">العنوان</label><input id="e-route" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></div>
+        <div class="md:col-span-2"><label for="e-location" class="block text-xs font-bold mb-1">رابط اللوكيشن</label><input id="e-location" type="url" dir="ltr" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-left"></div>
+        <div class="md:col-span-2"><label class="block text-xs font-bold mb-1" for="e-shipment-details">تفاصيل الشحنة</label><textarea id="e-shipment-details" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></textarea></div>
+        <div><label class="block text-xs font-bold mb-1" for="e-comp">شركة الشحن</label><select id="e-comp" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></select></div>
+        <div><label for="e-cost" class="block text-xs font-bold mb-1">التكلفة</label><input id="e-cost" type="number" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold"></div>
+        <div><label for="e-driver" class="block text-xs font-bold mb-1">السائق</label><input id="e-driver" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></div>
+        <div><label class="block text-xs font-bold mb-1" for="e-status">الحالة</label><select id="e-status" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"><option value="Unpaid (Credit)">غير مدفوع</option><option value="Paid">مدفوع</option></select></div>
+        <div class="md:col-span-2"><label for="e-notes" class="block text-xs font-bold mb-1">ملاحظات</label><input id="e-notes" type="text" class="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"></div>
       </div>
       <div class="flex gap-2 mt-5">
         <button onclick="saveTripEdit()" class="flex-1 h-11 bg-teal-600 text-white rounded-xl font-bold">حفظ التعديلات</button>
@@ -700,8 +731,8 @@
       <h3 class="text-lg font-extrabold text-navy dark:text-white mb-2">سداد دفعة وإصدار إيصال</h3>
       <p id="pay-modal-info" class="text-sm text-red-600 font-bold mb-4"></p>
       <div class="space-y-3">
-        <div><label class="block text-sm font-semibold mb-1">المبلغ المدفوع (ج.م)</label><input id="pay-amount" type="number" class="w-full h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-extrabold text-center text-lg" /></div>
-        <div><label class="block text-sm font-semibold mb-1">طريقة الدفع / رقم المرجع</label><input id="pay-method" type="text" value="كاش" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center" /></div>
+        <div><label for="pay-amount" class="block text-sm font-semibold mb-1">المبلغ المدفوع (ج.م)</label><input id="pay-amount" type="number" class="w-full h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-extrabold text-center text-lg"></div>
+        <div><label for="pay-method" class="block text-sm font-semibold mb-1">طريقة الدفع / رقم المرجع</label><input id="pay-method" type="text" value="كاش" class="w-full h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center"></div>
       </div>
       <div class="flex gap-2 mt-5">
         <button onclick="confirmPartialPayment()" class="flex-1 h-11 bg-purple-700 text-white rounded-xl font-bold">تأكيد وإصدار الإيصال</button>
@@ -726,6 +757,7 @@
     const DEFAULT_USER_PERMS = { u_request: true, u_history: true, u_warehouse: false, warehouses: [] };
 
     let currentUser = null, currentTabName = "dashboard", govMap = {}, confirmCarsCount = 1;
+    let SESSION_PW = "";   // في الذاكرة بس - مش بيتخزن في المتصفح
     let customersCache = [], companiesCache = [], allLogTrips = [], allMonthlyTrips = [], currentUnpaidTrips = [];
     let pendingRequests = [], allRequestsCache = [], reqTabFilter = "pending", userHistoryCache = [];
     let pricingTripsCache = [], whTripsCache = [], whHistoryCache = [], whFilteredForExport = [], allUsersCache = [];
@@ -832,15 +864,7 @@
     }
     function canConfirmOtherWarehouse() {
       if (!currentUser) return false;
-      if (currentUser.role === "owner" || currentUser.role === "admin") return true;
-      if (currentUser.role === "user" && hasUserPerm("u_warehouse")) {
-        const mine = getUserAllowedWarehouses();
-        return mine.some(w => {
-          const name = String(w || "").trim();
-          return name === "أخرى" || name === "مخزن أخرى" || name.includes("أخرى");
-        });
-      }
-      return false;
+      return currentUser.role === "owner" || currentUser.role === "admin";
     }
     function updateBulkConfirmOtherBtn() {
       const btn = document.getElementById("btn-bulk-confirm-other");
@@ -1058,10 +1082,21 @@
       const errEl = document.getElementById("login-error"), btn = document.getElementById("login-btn");
       errEl.classList.add("hidden");
       btn.disabled = true; btn.textContent = "جاري التحقق...";
-      const { data, error } = await db.from("users").select("*").eq("username", username).eq("password", password).single();
+
+      let user = null;
+      const rpc = await db.rpc("app_login", { p_username: username, p_password: password });
+      if (!rpc.error) {
+        user = rpc.data;
+      } else {
+        // احتياطي: لو الدالة لسه مش متنزلة على الداتابيز
+        const fb = await db.from("users").select("*").eq("username", username).eq("password", password).single();
+        user = fb.data;
+      }
+
       btn.disabled = false; btn.textContent = "دخول للنظام";
-      if (error || !data) { errEl.textContent = "اسم المستخدم أو كلمة المرور غير صحيحة"; errEl.classList.remove("hidden"); return; }
-      await startSession(data);
+      if (!user) { errEl.textContent = "اسم المستخدم أو كلمة المرور غير صحيحة"; errEl.classList.remove("hidden"); return; }
+      SESSION_PW = password;
+      await startSession(user);
     }
 
     function logout() {
@@ -1326,7 +1361,8 @@
       }
       await loadWarehouse(); showToast(`تم تأكيد ${target.length} نقلة`, "bg-teal-600");
     }
-    function exportWarehouseExcel() {
+    async function exportWarehouseExcel() {
+      await ensureLib("xlsx");
       if (!whFilteredForExport.length) return showToast("لا توجد بيانات للتصدير", "bg-amber-600");
       const rows = [];
       whFilteredForExport.forEach(({ trip: t, relevantWhs }) => relevantWhs.forEach(w => {
@@ -1434,11 +1470,13 @@
       setCheckedValues("f-wh", []); showToast(needsOwner ? "أُرسلت لاعتماد المالك" : "تم تسجيل النقلة بنجاح", "bg-teal-600");
     }
 
-    function downloadExcelTemplate() {
+    async function downloadExcelTemplate() {
+      await ensureLib("xlsx");
       const ws = XLSX.utils.json_to_sheet([{ "التاريخ": getLocalToday(), "عدد العربيات": 1, "اسم العميل": "أحمد محمد", "هاتف 1": "01000000000", "من محافظة": "الدقهلية", "إلى محافظة": "القاهرة", "خط السير": "العنوان", "تفاصيل الشحنة": "10 كراتين", "المحافظة": "القاهرة", "شركة الشحن": "الحاج ادريس", "التكلفة": 6000, "السائق": "الاسم", "الحالة": "غير مدفوع (آجل)" }]);
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "النقلات"); XLSX.writeFile(wb, "template_trips.xlsx");
     }
     async function importExcelFile(event) {
+      await ensureLib("xlsx");
       const file = event.target.files[0]; if (!file) return;
       const st = document.getElementById("excel-import-status"); st.classList.remove("hidden"); st.textContent = "جاري القراءة...";
       try {
@@ -1455,6 +1493,7 @@
     }
 
     async function loadDashboard() {
+      await ensureLib("chart");
       const [{ data: trips }, { data: payments }] = await Promise.all([db.from("trips").select("*").eq("request_status", "confirmed").gt("cost", 0), db.from("payments").select("*")]);
       const tList = trips || [], pList = payments || [], now = new Date(), cy = now.getFullYear(), cm = now.getMonth() + 1;
       const totalCost = tList.reduce((s, t) => s + Number(t.cost), 0);
@@ -1625,7 +1664,8 @@
       await db.from("payments").insert([{ pay_date: getLocalToday(), company: comp, amount: payAmount, year: y, month: m, method, notes: `سداد ${paidTrips.length} نقلة` }]);
       closeAllModals(); await loadMonthly(); showToast(`تم سداد ${payAmount.toLocaleString()} ج.م بنجاح`, "bg-teal-600");
     }
-    function exportMonthlyExcel() {
+    async function exportMonthlyExcel() {
+      await ensureLib("xlsx");
       const ws = XLSX.utils.json_to_sheet(allMonthlyTrips.map(r => ({ ...r, status: formatStatus(r.status) }))), wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "الشهر"); XLSX.writeFile(wb, `monthly_${getLocalToday()}.xlsx`);
     }
@@ -1652,7 +1692,7 @@
       if (annualChartInstance) annualChartInstance.destroy();
       annualChartInstance = new Chart(document.getElementById("annual-chart").getContext("2d"), { type: "bar", data: { labels, datasets: [{ label: "التكلفة", data: cs, backgroundColor: "#1E3A5F", borderRadius: 6 }, { label: "المسدد", data: pd, backgroundColor: "#0D9488", borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false } });
     }
-    function exportAnnualExcel() { const ws = XLSX.utils.json_to_sheet(lastAnnualRows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "سنوي"); XLSX.writeFile(wb, `annual_${document.getElementById("a-year").value}.xlsx`); }
+    async function exportAnnualExcel() { await ensureLib("xlsx"); const ws = XLSX.utils.json_to_sheet(lastAnnualRows), wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "سنوي"); XLSX.writeFile(wb, `annual_${document.getElementById("a-year").value}.xlsx`); }
 
     function renderCompaniesSettingsList() {
       const q = (document.getElementById("s-comp-search").value || "").trim().toLowerCase();
@@ -1705,11 +1745,21 @@
       const permissions = role === "owner" ? { ...DEFAULT_ADMIN_PERMS, settings: true, manage_users: true }
         : role === "admin" ? { requests: document.getElementById("perm-requests").checked, pricing: document.getElementById("perm-pricing").checked, register: document.getElementById("perm-register").checked, dashboard: document.getElementById("perm-dashboard").checked, log: document.getElementById("perm-log").checked, monthly: document.getElementById("perm-monthly").checked, annual: document.getElementById("perm-annual").checked, settings: document.getElementById("perm-settings").checked }
         : { u_request: document.getElementById("perm-u-request").checked, u_history: document.getElementById("perm-u-history").checked, u_warehouse: document.getElementById("perm-u-warehouse").checked, warehouses: document.getElementById("perm-u-warehouse").checked ? getCheckedValues("u-assigned-wh") : [] };
-      await db.from("users").upsert([{ username, password, role, permissions }], { onConflict: "username" });
+
+      let pw = SESSION_PW;
+      if (!pw) { pw = prompt("اكتب كلمة مرورك لتأكيد الحفظ"); if (!pw) return; }
+
+      const { error } = await db.rpc("app_user_save", {
+        p_actor: currentUser.username, p_actor_pw: pw,
+        p_username: username, p_password: password,
+        p_role: role, p_permissions: permissions
+      });
+      if (error) { showToast("مش قادر أحفظ: " + error.message, "bg-red-600"); return; }
+
       document.getElementById("s-user-name").value = ""; document.getElementById("s-user-pass").value = ""; loadUsersList(); showToast("تم حفظ المستخدم", "bg-teal-600");
     }
    async function loadUsersList() {
-  const { data } = await db.from("users").select("*").order("id");
+  const { data } = await db.from("users").select("id, username, role, permissions").order("id");
   allUsersCache = data || [];
   document.getElementById("users-list").innerHTML = allUsersCache.map(u => {
     const p = typeof u.permissions === "string"
@@ -1778,5 +1828,6 @@ function editUser(username) {
 
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
   </script>
-</body>
-</html>
+
+
+</body></html>
