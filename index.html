@@ -18,9 +18,9 @@
         navy: { DEFAULT: "#15304F", dark: "#0F2438" },
         teal: { 50:"#ECFBFA", 100:"#CFF5F2", 200:"#A7EBE6", 500:"#0E9F9F",
                 600:"#0B8B8B", 700:"#0A7474", 800:"#0A5E5E", 900:"#084A4A" },
-        slate: { 50:"#F7F9FC", 100:"#EEF2F7", 200:"#E3E9F1", 300:"#CFD9E5",
-                 400:"#93A2B7", 500:"#6B7C93", 600:"#4E5F76", 700:"#37475C",
-                 800:"#1E2B3D", 900:"#141E2C" }
+        slate: { 50:"#FAFAFB", 100:"#F2F2F4", 200:"#E6E6EA", 300:"#D2D2D9",
+                 400:"#767680", 500:"#565660", 600:"#43434C", 700:"#33333B",
+                 800:"#202027", 900:"#131318" }
       },
       fontFamily: {
         cairo: ["IBM Plex Sans Arabic", "Cairo", "sans-serif"],
@@ -481,75 +481,78 @@
       </section>
 
       <!-- 8. سجل الحركة -->
-      <section id="tab-log" class="tab-section hidden space-y-4">
-        <div class="sticky top-16 z-10 md:static bg-white dark:bg-slate-800 rounded-2xl shadow-sm p-4 border border-slate-200/70 dark:border-slate-700 space-y-3">
-          <div class="flex flex-wrap gap-2 items-center justify-between">
-            <input id="log-search" type="text" oninput="resetLogPageAndRender()" placeholder="بحث سريع (اضغط / للتركيز)..." class="flex-1 min-w-[200px] h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" aria-label="بحث سريع (اضغط / للتركيز)...">
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <button id="log-select-all-mobile" onclick="toggleSelectAllMobile('log')" class="md:hidden flex-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 h-11 rounded-xl text-xs font-bold whitespace-nowrap">تحديد الكل</button>
-              <button onclick="bulkMarkPaid()" class="flex-1 sm:flex-none bg-teal-600 hover:bg-teal-700 text-white px-3 h-11 rounded-xl text-xs font-bold">تعليم المحدد مدفوع</button>
-              <button onclick="bulkDeleteLog()" class="flex-1 sm:flex-none bg-red-600 hover:bg-red-700 text-white px-3 h-11 rounded-xl text-xs font-bold">حذف المحدد</button>
-            </div>
+      <section id="tab-log" class="tab-section hidden">
+        <div class="flex items-center gap-2 mb-4">
+          <div class="flex-1 min-w-0">
+            <h3 class="text-[17px] font-extrabold text-slate-900 dark:text-white leading-tight">سجل الحركة</h3>
+            <div id="log-total-info" class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5"></div>
           </div>
-          <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
-            <input id="log-from-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
-            <input id="log-to-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
-            <input id="log-filter-month" type="month" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
-            <input id="log-filter-year" type="number" placeholder="السنة" oninput="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-center" aria-label="السنة">
-            <select id="log-filter-comp" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل"><option value="all">كل الشركات</option></select>
-            <select id="log-filter-status" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900" aria-label="حقل">
-              <option value="all">كل الحالات</option>
-              <option value="Paid">مدفوع</option>
-              <option value="Unpaid (Credit)">غير مدفوع</option>
-            </select>
-          </div>
+          <button id="log-filter-toggle" onclick="toggleLogFilters()" class="md:hidden h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12px] font-bold text-slate-700 dark:text-slate-200">فلتر</button>
         </div>
 
-        <div id="log-selection-bar" class="hidden bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 px-4 py-2.5 rounded-xl text-sm font-bold"></div>
+        <div class="flex gap-2 mb-3">
+          <input id="log-search" type="text" oninput="resetLogPageAndRender()" placeholder="ابحث باسم العميل أو الهاتف…" class="flex-1 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[13px] outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 transition" aria-label="بحث سريع (اضغط / للتركيز)...">
+        </div>
 
-        <!-- بطاقات الهاتف -->
-        <div id="log-cards-mobile" class="grid grid-cols-1 gap-3 md:hidden"></div>
+        <div id="log-filters" class="hidden grid grid-cols-2 md:grid-cols-6 gap-2 mb-4">
+          <input id="log-from-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12.5px] outline-none" aria-label="من تاريخ">
+          <input id="log-to-date" type="date" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12.5px] outline-none" aria-label="إلى تاريخ">
+          <input id="log-filter-month" type="month" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12.5px] outline-none" aria-label="الشهر">
+          <input id="log-filter-year" type="number" placeholder="السنة" oninput="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12.5px] text-center outline-none" aria-label="السنة">
+          <select id="log-filter-comp" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12.5px] outline-none" aria-label="الشركة"><option value="all">كل الشركات</option></select>
+          <select id="log-filter-status" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-[12.5px] outline-none" aria-label="الحالة">
+            <option value="all">كل الحالات</option>
+            <option value="Paid">مدفوع</option>
+            <option value="Unpaid (Credit)">غير مدفوع</option>
+          </select>
+        </div>
 
-        <!-- جدول الكمبيوتر -->
-        <div class="hidden md:block bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 overflow-x-auto">
-          <table class="w-full text-sm text-center border-collapse">
-            <thead class="bg-slate-50 dark:bg-slate-900 sticky top-0">
-              <tr class="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700 text-xs">
-                <th class="py-3 px-2"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer"></th>
-                <th class="py-3 px-2 font-bold">م</th>
-                <th class="py-3 px-2 font-bold">التاريخ</th>
-                <th class="py-3 px-2 font-bold text-right">العميل</th>
-                <th class="py-3 px-2 font-bold">من ← إلى</th>
-                <th class="py-3 px-2 font-bold">العربيات</th>
-                <th class="py-3 px-2 font-bold text-right">العنوان والشحنة</th>
-                <th class="py-3 px-2 font-bold">الشركة</th>
-                <th class="py-3 px-2 font-bold">التكلفة</th>
-                <th class="py-3 px-2 font-bold">السائق</th>
-                <th class="py-3 px-2 font-bold">المخازن</th>
-                <th class="py-3 px-2 font-bold">الحالة</th>
-                <th class="py-3 px-2 font-bold">إجراء</th>
+        <div id="log-selection-bar" class="hidden mb-3 flex flex-wrap items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-3 py-2 rounded-lg">
+          <span id="log-selection-text" class="text-[12.5px] font-bold flex-1 min-w-[110px] tabular-nums"></span>
+          <button id="log-select-all-mobile" onclick="toggleSelectAllMobile('log')" class="h-8 px-3 rounded-md bg-white/15 dark:bg-slate-900/10 text-[12px] font-extrabold whitespace-nowrap">تحديد الكل</button>
+          <button onclick="bulkMarkPaid()" class="h-8 px-3 rounded-md bg-white/15 dark:bg-slate-900/10 text-[12px] font-extrabold whitespace-nowrap">تعليم مدفوع</button>
+          <button onclick="bulkDeleteLog()" class="h-8 px-3 rounded-md bg-red-500 text-white text-[12px] font-extrabold whitespace-nowrap">حذف</button>
+        </div>
+
+        <div id="log-cards-mobile" class="md:hidden -mx-4 bg-white dark:bg-slate-800 border-y border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700"></div>
+
+        <div class="hidden md:block overflow-x-auto border-y border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+          <table class="w-full text-[13px] text-center border-collapse">
+            <thead>
+              <tr class="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700 text-[11.5px]">
+                <th class="py-2.5 px-2"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer" aria-label="تحديد الكل"></th>
+                <th class="py-2.5 px-2 font-bold">م</th>
+                <th class="py-2.5 px-2 font-bold">التاريخ</th>
+                <th class="py-2.5 px-2 font-bold text-right">العميل</th>
+                <th class="py-2.5 px-2 font-bold">من ← إلى</th>
+                <th class="py-2.5 px-2 font-bold">العربيات</th>
+                <th class="py-2.5 px-2 font-bold text-right">العنوان والشحنة</th>
+                <th class="py-2.5 px-2 font-bold">الشركة</th>
+                <th class="py-2.5 px-2 font-bold">التكلفة</th>
+                <th class="py-2.5 px-2 font-bold">السائق</th>
+                <th class="py-2.5 px-2 font-bold">المخازن</th>
+                <th class="py-2.5 px-2 font-bold">الحالة</th>
+                <th class="py-2.5 px-2 font-bold">إجراء</th>
               </tr>
             </thead>
             <tbody id="log-table-body" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
           </table>
         </div>
 
-        <!-- شريط Pagination -->
-        <div id="log-pagination-bar" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 p-3 flex flex-wrap items-center justify-between gap-3 text-xs md:text-sm">
+        <div id="log-pagination-bar" class="flex flex-wrap items-center justify-between gap-3 py-3 text-[12.5px]">
           <div class="flex items-center gap-2">
-            <span class="text-slate-500 dark:text-slate-400 font-semibold">عدد النتائج:</span>
-            <select id="log-page-size" onchange="resetLogPageAndRender()" class="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" aria-label="حقل">
+            <span class="text-slate-500 dark:text-slate-400">عدد النتائج:</span>
+            <select id="log-page-size" onchange="resetLogPageAndRender()" class="h-8 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold outline-none" aria-label="عدد النتائج">
               <option value="15">15</option>
               <option value="30" selected="">30</option>
               <option value="50">50</option>
               <option value="all">الكل</option>
             </select>
-            <span id="log-total-info" class="text-slate-600 dark:text-slate-300 font-bold mr-2"></span>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" id="log-prev-page" onclick="changeLogPage(-1)" class="px-4 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 font-bold disabled:opacity-40">السابق</button>
-            <span id="log-page-indicator" class="font-bold text-navy dark:text-white px-2">1 / 1</span>
-            <button type="button" id="log-next-page" onclick="changeLogPage(1)" class="px-4 h-9 rounded-lg bg-navy text-white font-bold disabled:opacity-40">التالي</button>
+            <button type="button" id="log-prev-page" onclick="changeLogPage(-1)" class="px-3 h-8 rounded-lg border border-slate-200 dark:border-slate-700 font-bold disabled:opacity-40">السابق</button>
+            <span id="log-page-indicator" class="font-bold text-slate-900 dark:text-white px-1 tabular-nums">1 / 1</span>
+            <button type="button" id="log-next-page" onclick="changeLogPage(1)" class="px-3 h-8 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold disabled:opacity-40">التالي</button>
           </div>
         </div>
       </section>
@@ -701,7 +704,17 @@
           <div id="users-list" class="space-y-2"></div>
         </div>
       </section>
-    </main>
+    
+        <footer class="mt-12 pb-8 flex flex-col items-center gap-2 no-print">
+          <div class="flex items-center gap-2">
+            <span class="h-px w-10 bg-slate-200 dark:bg-slate-700"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+            <span class="h-px w-10 bg-slate-200 dark:bg-slate-700"></span>
+          </div>
+          <p class="text-[11.5px] tracking-[.08em] text-slate-400">CREATED BY</p>
+          <p class="text-[13px] font-extrabold text-slate-600 dark:text-slate-300">Eng. Abdelrahman Zain <span class="text-slate-300 dark:text-slate-600 mx-1 font-normal">·</span> <span class="tabular-nums font-bold text-slate-400">2026</span></p>
+        </footer>
+</main>
   </div>
 
   <!-- نافذة تفاصيل النقلة (مع زر التسعير المباشر للنقلة) -->
@@ -1652,29 +1665,25 @@
       document.getElementById("log-next-page").disabled = logCurrentPage >= totalPages;
 
       document.getElementById("log-cards-mobile").innerHTML = pageItems.length ? pageItems.map(t => `
-        <div onclick="openTripDetails(${t.id})" class="cursor-pointer bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 space-y-2.5">
-          <div class="flex justify-between items-start gap-2">
-            <div class="flex items-start gap-2.5 min-w-0">
-              <span class="pt-1 shrink-0" onclick="event.stopPropagation()"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" aria-label="تحديد النقلة ${t.id}" /></span>
-              <div class="min-w-0">
-                <span class="font-extrabold text-navy dark:text-white text-base">#${t.id} — ${t.customer_name || "-"}</span>
-                <div class="text-xs text-slate-400 mt-0.5">${t.trip_date} • ${formatRouteSpan(t)}</div>
+        <div onclick="openTripDetails(${t.id})" class="px-4 py-3.5 cursor-pointer active:bg-slate-50 dark:active:bg-slate-700/40">
+          <div class="flex items-start gap-3">
+            <span class="pt-0.5 shrink-0" onclick="event.stopPropagation()"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" aria-label="تحديد النقلة ${t.id}" /></span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-[14px] font-extrabold text-slate-900 dark:text-white truncate">${t.customer_name || "-"}</span>
+                <span class="text-[14px] font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">${Number(t.cost).toLocaleString()}</span>
+              </div>
+              <div class="text-[12px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">#${t.id} · ${t.trip_date} · ${formatRouteSpan(t)}</div>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="${t.status==='Paid'?'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300':'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'} px-2 py-0.5 rounded-md text-[11px] font-bold whitespace-nowrap">${t.status==='Paid'?'مدفوع':'آجل'}</span>
+                <span class="text-[11.5px] text-slate-500 dark:text-slate-400 truncate">${t.company || ""}</span>
+                <div class="flex-1"></div>
+                <button onclick="event.stopPropagation();openEditModal(${t.id})" class="h-7 px-2 rounded-md text-[11.5px] font-bold text-slate-600 dark:text-slate-300">تعديل</button>
+                <button onclick="event.stopPropagation();deleteTrip(${t.id})" class="h-7 px-2 rounded-md text-[11.5px] font-bold text-red-600">حذف</button>
               </div>
             </div>
-            <span class="font-extrabold text-teal-600 dark:text-teal-400 whitespace-nowrap">${Number(t.cost).toLocaleString()} ج.م</span>
           </div>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-            <span><b>الشركة:</b> ${t.company}</span>
-            <span><b>الهاتف:</b> ${formatPhoneLink(t.phone1)}</span>
-          </div>
-          <div class="flex justify-between items-center pt-2 border-t border-slate-100 dark:border-slate-700" onclick="event.stopPropagation()">
-            <span class="${t.status==='Paid'?'bg-teal-100 text-teal-800':'bg-slate-100 text-slate-600'} px-3 py-1 rounded-full text-xs font-bold">${formatStatus(t.status)}</span>
-            <div class="flex gap-2">
-              <button onclick="openEditModal(${t.id})" class="h-10 px-4 rounded-xl bg-blue-50 text-blue-700 font-bold text-xs">تعديل</button>
-              <button onclick="deleteTrip(${t.id})" class="h-10 px-4 rounded-xl bg-red-50 text-red-700 font-bold text-xs">حذف</button>
-            </div>
-          </div>
-        </div>`).join("") : `<div class="p-8 text-center text-slate-400 bg-white dark:bg-slate-800 rounded-2xl font-bold">لا توجد نتائج</div>`;
+        </div>`).join("") : `<div class="px-4 py-10 text-center text-slate-400 text-[13px]">لا توجد نتائج</div>`;
 
       document.getElementById("log-table-body").innerHTML = pageItems.length ? pageItems.map(t => `
         <tr onclick="openTripDetails(${t.id})" class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition">
@@ -1697,6 +1706,7 @@
       updateSelectionBar("log");
     }
 
+    function toggleLogFilters() { const f = document.getElementById("log-filters"); if (f) f.classList.toggle("hidden"); }
     function toggleSelectAll(type, checked) { document.querySelectorAll(`.${type}-cb`).forEach(cb => cb.checked = checked); updateSelectionBar(type); }
     function toggleSelectAllMobile(type) {
       const all = Array.from(document.querySelectorAll(`.${type}-cb`));
@@ -1726,7 +1736,7 @@
       });
       if (bar) {
         if (!seen.size) bar.classList.add("hidden");
-        else { bar.textContent = `تم تحديد ${seen.size} نقلة — الإجمالي: ${total.toLocaleString()} ج.م`; bar.classList.remove("hidden"); }
+        else { const txt = document.getElementById(`${type}-selection-text`) || bar; txt.textContent = `${seen.size} محددة · ${total.toLocaleString()} ج.م`; bar.classList.remove("hidden"); }
       }
       const distinct = new Set(all.map(c => Number(c.value)));
       const allChecked = distinct.size > 0 && seen.size === distinct.size;
