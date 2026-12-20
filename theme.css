@@ -1,0 +1,105 @@
+/* ============================================================
+   طبقة التصميم — تنزل تحت <style> في index.html
+   مش بتلمس أي markup ولا أي JS، بس بتعيد تنسيق اللي موجود.
+   ============================================================ */
+
+:root{
+  --brand:#15304F;
+  --accent:#0E9F9F;
+  --ink:#16243A;
+  --muted:#7C8CA3;
+  --surface:#FFFFFF;
+  --line:#E7ECF3;
+  --ring:rgba(14,159,159,.28);
+}
+
+/* 1) الخط: Cairo بديل مقبول، بس IBM Plex Sans Arabic أنضف في الأرقام والنصوص الطويلة */
+body{
+  font-family:"IBM Plex Sans Arabic","Cairo",system-ui,sans-serif;
+  font-feature-settings:"ss01";
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* 2) الأرقام في الجداول والـ KPI لازم تكون بعرض ثابت، وإلا الأعمدة بترقص */
+#dash-table-body td, table td, table th,
+#kpi-count, #kpi-cost, #kpi-paid, #kpi-debt, [id^="kpi-"]{
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.01em;
+}
+#kpi-count,#kpi-cost,#kpi-paid,#kpi-debt{ font-weight:800; letter-spacing:-.03em; }
+
+/* 3) الحقول: توحيد الارتفاع والحدود، وفوكس واضح بدل حدود رمادية باهتة */
+input:not([type="checkbox"]):not([type="radio"]),
+select, textarea{
+  height:44px;
+  border-radius:12px !important;
+  border-color:var(--line) !important;
+  transition:border-color .15s, box-shadow .15s, background .15s;
+  font-size:13.5px;
+}
+textarea{ height:auto; min-height:96px; padding:10px 12px; }
+input:focus, select:focus, textarea:focus{
+  outline:none !important;
+  border-color:var(--accent) !important;
+  box-shadow:0 0 0 3px var(--ring) !important;
+}
+input::placeholder, textarea::placeholder{ color:#A9B5C6; }
+label{ color:#4E5F76; }
+.dark label{ color:#93A2B7; }
+
+/* 4) الأزرار: نفس اللغة في كل مكان */
+button{ transition:transform .12s, filter .15s, background .15s; }
+button:active{ transform:scale(.985); }
+button:disabled{ opacity:.55; cursor:not-allowed; }
+button[class*="bg-navy"]:hover, button[class*="bg-teal"]:hover{ filter:brightness(1.08); }
+
+/* 5) الكروت: حدود شعرة + ظل ناعم بدل الظل المسطح */
+#main-content .bg-white, #login-screen .bg-white{
+  border-color:var(--line);
+  box-shadow:0 1px 2px rgba(16,32,54,.04), 0 12px 32px -24px rgba(16,32,54,.35);
+}
+.dark #main-content .bg-white{ box-shadow:none; }
+
+/* 6) الهيدر: زجاج + خط واحد فاصل */
+#main-header{
+  background:rgba(255,255,255,.82) !important;
+  backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid var(--line) !important;
+}
+.dark #main-header{ background:rgba(20,30,44,.82) !important; }
+
+/* 7) السايدبار: العنصر النشط بخلفية + أيقونة ملونة */
+#main-sidebar .nav-btn{ position:relative; }
+#main-sidebar .nav-btn.active-tab{
+  background:#EEF3F9; color:#15304F; font-weight:800;
+}
+.dark #main-sidebar .nav-btn.active-tab{ background:#1E2B3D; color:#fff; }
+#main-sidebar .nav-btn.active-tab svg{ opacity:1; color:#0E9F9F; }
+
+/* 8) الجداول: هيدر أهدى، صفوف بترد على الماوس */
+table thead th{
+  font-size:11px !important; font-weight:800 !important; color:var(--muted) !important;
+  letter-spacing:.02em; white-space:nowrap;
+}
+table tbody tr{ transition:background .12s; }
+table tbody tr:hover{ background:#FAFBFD; }
+.dark table tbody tr:hover{ background:#1B2941; }
+table td, table th{ border-color:#EFF3F8; }
+.dark table td, .dark table th{ border-color:#1B2941; }
+
+/* 9) السكرول والاختيار */
+::-webkit-scrollbar{ width:9px; height:9px; }
+::-webkit-scrollbar-thumb{ background:#D6DEE9; border-radius:9px; border:2px solid transparent; background-clip:content-box; }
+.dark ::-webkit-scrollbar-thumb{ background:#243349; }
+::selection{ background:rgba(14,159,159,.22); }
+
+/* 10) المودالات: خلفية معتمة ناعمة + حركة دخول */
+[id$="-modal"]{ animation:pop .18s ease-out; }
+@keyframes pop{ from{ opacity:0; transform:translateY(6px) scale(.99); } to{ opacity:1; transform:none; } }
+
+/* 11) الطباعة */
+@media print{
+  #main-sidebar, #main-header{ display:none !important; }
+  #main-content{ margin:0 !important; padding:0 !important; }
+  .bg-white{ box-shadow:none !important; border-color:#ddd !important; }
+}
