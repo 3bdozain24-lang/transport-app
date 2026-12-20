@@ -1,5 +1,3 @@
-<button onclick="confirmAllOtherWarehouse()" class="px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -209,6 +207,7 @@
       <section id="tab-warehouse" class="tab-section hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-extrabold text-navy dark:text-white">شحنات بانتظار التأكيد (<span id="wh-pending-counter">0</span>)</div>
+          <button onclick="confirmAllOtherWarehouse()" class="px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
           <button id="btn-bulk-confirm-other" onclick="confirmAllOtherWarehouse()" class="hidden px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
         </div>
         <div id="wh-pending-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
