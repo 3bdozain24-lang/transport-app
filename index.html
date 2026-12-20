@@ -486,6 +486,7 @@
           <div class="flex flex-wrap gap-2 items-center justify-between">
             <input id="log-search" type="text" oninput="resetLogPageAndRender()" placeholder="بحث سريع (اضغط / للتركيز)..." class="flex-1 min-w-[200px] h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm" aria-label="بحث سريع (اضغط / للتركيز)...">
             <div class="flex items-center gap-2 w-full sm:w-auto">
+              <button id="log-select-all-mobile" onclick="toggleSelectAllMobile('log')" class="md:hidden flex-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 h-11 rounded-xl text-xs font-bold whitespace-nowrap">تحديد الكل</button>
               <button onclick="bulkMarkPaid()" class="flex-1 sm:flex-none bg-teal-600 hover:bg-teal-700 text-white px-3 h-11 rounded-xl text-xs font-bold">تعليم المحدد مدفوع</button>
               <button onclick="bulkDeleteLog()" class="flex-1 sm:flex-none bg-red-600 hover:bg-red-700 text-white px-3 h-11 rounded-xl text-xs font-bold">حذف المحدد</button>
             </div>
@@ -1653,9 +1654,12 @@
       document.getElementById("log-cards-mobile").innerHTML = pageItems.length ? pageItems.map(t => `
         <div onclick="openTripDetails(${t.id})" class="cursor-pointer bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 space-y-2.5">
           <div class="flex justify-between items-start gap-2">
-            <div>
-              <span class="font-extrabold text-navy dark:text-white text-base">#${t.id} — ${t.customer_name || "-"}</span>
-              <div class="text-xs text-slate-400 mt-0.5">${t.trip_date} • ${formatRouteSpan(t)}</div>
+            <div class="flex items-start gap-2.5 min-w-0">
+              <span class="pt-1 shrink-0" onclick="event.stopPropagation()"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" aria-label="تحديد النقلة ${t.id}" /></span>
+              <div class="min-w-0">
+                <span class="font-extrabold text-navy dark:text-white text-base">#${t.id} — ${t.customer_name || "-"}</span>
+                <div class="text-xs text-slate-400 mt-0.5">${t.trip_date} • ${formatRouteSpan(t)}</div>
+              </div>
             </div>
             <span class="font-extrabold text-teal-600 dark:text-teal-400 whitespace-nowrap">${Number(t.cost).toLocaleString()} ج.م</span>
           </div>
@@ -1694,14 +1698,45 @@
     }
 
     function toggleSelectAll(type, checked) { document.querySelectorAll(`.${type}-cb`).forEach(cb => cb.checked = checked); updateSelectionBar(type); }
-    function updateSelectionBar(type) {
-      const checked = Array.from(document.querySelectorAll(`.${type}-cb:checked`)), bar = document.getElementById(`${type}-selection-bar`);
-      if (!bar) return;
-      if (!checked.length) { bar.classList.add("hidden"); return; }
-      bar.textContent = `تم تحديد ${checked.length} نقلة — الإجمالي: ${checked.reduce((s,c)=>s+Number(c.dataset.cost||0),0).toLocaleString()} ج.م`; bar.classList.remove("hidden");
+    function toggleSelectAllMobile(type) {
+      const all = Array.from(document.querySelectorAll(`.${type}-cb`));
+      const distinct = new Set(all.map(c => Number(c.value)));
+      const checkedNow = new Set(Array.from(document.querySelectorAll(`.${type}-cb:checked`)).map(c => Number(c.value)));
+      const allChecked = distinct.size > 0 && checkedNow.size === distinct.size;
+      all.forEach(cb => cb.checked = !allChecked);
+      updateSelectionBar(type);
     }
-    async function bulkDeleteLog() { const ids = Array.from(document.querySelectorAll(".log-cb:checked")).map(c => Number(c.value)); if (ids.length && confirm(`حذف ${ids.length} نقلة؟`)) { await db.from("trips").delete().in("id", ids); loadLog(); } }
-    async function bulkMarkPaid() { const ids = Array.from(document.querySelectorAll(".log-cb:checked")).map(c => Number(c.value)); if (ids.length) { await db.from("trips").update({ status: "Paid" }).in("id", ids); loadLog(); } }
+    function checkedIds(type) {
+      const out = [];
+      document.querySelectorAll(`.${type}-cb:checked`).forEach(c => {
+        const v = Number(c.value);
+        if (!out.includes(v)) out.push(v);
+      });
+      return out;
+    }
+    function updateSelectionBar(type) {
+      const bar = document.getElementById(`${type}-selection-bar`);
+      const all = Array.from(document.querySelectorAll(`.${type}-cb`));
+      const seen = new Set(); let total = 0;
+      document.querySelectorAll(`.${type}-cb:checked`).forEach(c => {
+        const v = Number(c.value);
+        if (seen.has(v)) return;
+        seen.add(v);
+        total += Number(c.dataset.cost || 0);
+      });
+      if (bar) {
+        if (!seen.size) bar.classList.add("hidden");
+        else { bar.textContent = `تم تحديد ${seen.size} نقلة — الإجمالي: ${total.toLocaleString()} ج.م`; bar.classList.remove("hidden"); }
+      }
+      const distinct = new Set(all.map(c => Number(c.value)));
+      const allChecked = distinct.size > 0 && seen.size === distinct.size;
+      const head = document.getElementById(`${type}-select-all`);
+      if (head) { head.checked = allChecked; head.indeterminate = seen.size > 0 && !allChecked; }
+      const mob = document.getElementById(`${type}-select-all-mobile`);
+      if (mob) mob.textContent = allChecked ? "إلغاء التحديد" : "تحديد الكل";
+    }
+    async function bulkDeleteLog() { const ids = checkedIds("log"); if (!ids.length) return showToast("حدد نقلة الأول", "bg-amber-600"); if (confirm(`حذف ${ids.length} نقلة؟`)) { await db.from("trips").delete().in("id", ids); loadLog(); } }
+    async function bulkMarkPaid() { const ids = checkedIds("log"); if (!ids.length) return showToast("حدد نقلة الأول", "bg-amber-600"); await db.from("trips").update({ status: "Paid" }).in("id", ids); loadLog(); }
 
     function openEditModal(id) {
       const t = allLogTrips.find(x => x.id === id) || pricingTripsCache.find(x => x.id === id); if (!t) return;
