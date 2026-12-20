@@ -1708,20 +1708,37 @@
       await db.from("users").upsert([{ username, password, role, permissions }], { onConflict: "username" });
       document.getElementById("s-user-name").value = ""; document.getElementById("s-user-pass").value = ""; loadUsersList(); showToast("تم حفظ المستخدم", "bg-teal-600");
     }
-    async function loadUsersList() {
+   async function loadUsersList() {
   const { data } = await db.from("users").select("*").order("id");
   allUsersCache = data || [];
-  document.getElementById("users-list").innerHTML = allUsersCache.map(u => `
-    <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-      <span><b>${u.username}</b> — ${u.role}</span>
-      <div class="flex gap-3 text-xs font-bold">
-        ${u.role !== 'owner' ? `
-          <button onclick="editUser('${u.username}')" class="text-blue-600 hover:underline">تعديل</button>
-          <button onclick="deleteUser('${u.username}')" class="text-red-600 hover:underline">حذف</button>
-        ` : `<span class="text-amber-600">محمي</span>`}
+  document.getElementById("users-list").innerHTML = allUsersCache.map(u => {
+    const p = typeof u.permissions === "string"
+      ? JSON.parse(u.permissions || "{}")
+      : (u.permissions || {});
+
+    let whBadge = "";
+    if (u.role === "user" && p.u_warehouse) {
+      const whs = Array.isArray(p.warehouses) ? p.warehouses : [];
+      whBadge = whs.length
+        ? whs.map(w => `<span class="inline-block bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 px-2 py-0.5 rounded-md text-[11px] font-bold">${w}</span>`).join(" ")
+        : `<span class="text-[11px] text-slate-400">(بدون مخزن محدد)</span>`;
+    }
+
+    return `
+      <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-50 dark:bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+        <div class="flex flex-wrap items-center gap-2">
+          <span><b>${u.username}</b> — ${u.role}</span>
+          ${whBadge}
+        </div>
+        <div class="flex gap-3 text-xs font-bold">
+          ${u.role !== "owner" ? `
+            <button onclick="editUser('${u.username}')" class="text-blue-600 hover:underline">تعديل</button>
+            <button onclick="deleteUser('${u.username}')" class="text-red-600 hover:underline">حذف</button>
+          ` : `<span class="text-amber-600">محمي</span>`}
+        </div>
       </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 function editUser(username) {
