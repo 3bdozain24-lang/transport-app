@@ -1,3 +1,15 @@
+<button onclick="confirmAllOtherWarehouse()" class="px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
+```[cite: 54]
+
+### التعديلات التي تمت على الملف:
+1. إضافة `id="btn-bulk-confirm-other"` و `hidden` للزر في HTML ليكون مخفياً افتراضياً عن الجميع.
+2. إضافة دالة `canConfirmOtherWarehouse()` للتحقق من أن المستخدم الحالي لديه مخزن `"أخرى"` (أو `"مخزن أخرى"`) ضمن `permissions.warehouses`، أو أن دوره `owner` / `admin`.
+3. استدعاء إظهار/إخفاء الزر تلقائياً داخل `startSession()` وداخل `loadWarehouse()`.
+4. إضافة حماية داخل دالة `confirmAllOtherWarehouse()` نفسها تمنع تنفيذ التأكيد الجماعي وتعرض رسالة تنبيه إذا حاول مستخدم غير مصرح له تشغيلها.
+
+إليك **الكود الكامل** جاهزاً للنسخ والاستبدال في ملف `index.html`:
+
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -207,7 +219,7 @@
       <section id="tab-warehouse" class="tab-section hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-extrabold text-navy dark:text-white">شحنات بانتظار التأكيد (<span id="wh-pending-counter">0</span>)</div>
-          <button onclick="confirmAllOtherWarehouse()" class="px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
+          <button id="btn-bulk-confirm-other" onclick="confirmAllOtherWarehouse()" class="hidden px-4 h-10 rounded-xl bg-amber-600 text-white text-xs font-bold">تأكيد جماعي لمخزن أخرى</button>
         </div>
         <div id="wh-pending-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
 
@@ -358,7 +370,7 @@
         </div>
       </section>
 
-      <!-- 8. سجل الحركة (مُصلح للكمبيوتر + بطاقات للهاتف + Pagination) -->
+      <!-- 8. سجل الحركة -->
       <section id="tab-log" class="tab-section hidden space-y-4">
         <div class="sticky top-16 z-10 md:static bg-white dark:bg-slate-800 rounded-2xl shadow-sm p-4 border border-slate-200/70 dark:border-slate-700 space-y-3">
           <div class="flex flex-wrap gap-2 items-center justify-between">
@@ -559,6 +571,7 @@
                   <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن عام" class="w-4 h-4 accent-amber-600" /> مخزن عام</label>
                   <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن منتج تام" class="w-4 h-4 accent-amber-600" /> مخزن منتج تام</label>
                   <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="مخزن اصول و مستلزمات" class="w-4 h-4 accent-amber-600" /> مخزن أصول ومستلزمات</label>
+                  <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="u-assigned-wh" value="أخرى" class="w-4 h-4 accent-amber-600" /> أخرى</label>
                 </div>
               </div>
             </div>
@@ -825,14 +838,31 @@
     function getUserAllowedWarehouses() {
       if (!currentUser) return [];
       if (currentUser.role === "owner" || currentUser.role === "admin") return ["مخزن عام","مخزن منتج تام","مخزن اصول و مستلزمات","أخرى"];
-      return (currentUser.permissions && Array.isArray(currentUser.permissions.warehouses)) ? currentUser.permissions.warehouses : [];
+      const perms = typeof currentUser.permissions === "string" ? JSON.parse(currentUser.permissions || "{}") : (currentUser.permissions || {});
+      return Array.isArray(perms.warehouses) ? perms.warehouses : [];
+    }
+    function canConfirmOtherWarehouse() {
+      if (!currentUser) return false;
+      if (currentUser.role === "owner" || currentUser.role === "admin") return true;
+      if (currentUser.role === "user" && hasUserPerm("u_warehouse")) {
+        const mine = getUserAllowedWarehouses();
+        return mine.some(w => {
+          const name = String(w || "").trim();
+          return name === "أخرى" || name === "مخزن أخرى" || name.includes("أخرى");
+        });
+      }
+      return false;
+    }
+    function updateBulkConfirmOtherBtn() {
+      const btn = document.getElementById("btn-bulk-confirm-other");
+      if (btn) btn.classList.toggle("hidden", !canConfirmOtherWarehouse());
     }
     function getMyConfirmableWarehouses(trip) {
       const whs = Array.isArray(trip.warehouses) ? trip.warehouses : [];
       if (!whs.length || !currentUser) return [];
       if (currentUser.role === "owner" || currentUser.role === "admin") return whs.includes("أخرى") ? ["أخرى"] : [];
       if (currentUser.role === "user" && hasUserPerm("u_warehouse")) {
-        const mine = (currentUser.permissions && Array.isArray(currentUser.permissions.warehouses)) ? currentUser.permissions.warehouses : [];
+        const mine = getUserAllowedWarehouses();
         return whs.filter(w => mine.includes(w));
       }
       return [];
@@ -996,7 +1026,7 @@
     async function startSession(user) {
       currentUser = user;
       localStorage.setItem("transport_user", JSON.stringify(user));
-      const myWhs = (user.permissions && Array.isArray(user.permissions.warehouses)) ? user.permissions.warehouses : [];
+      const myWhs = getUserAllowedWarehouses();
       const isWhUser = user.role === "user" && hasUserPerm("u_warehouse");
       const roleLabel = user.role === "owner" ? "مالك النظام" : (user.role === "admin" ? "مدير" : (isWhUser ? `مخزن (${myWhs.join("، ") || "-"})` : "مستخدم"));
 
@@ -1014,6 +1044,7 @@
       });
       document.getElementById("stab-btn-users").classList.toggle("hidden", user.role !== "owner");
 
+      updateBulkConfirmOtherBtn();
       await loadDropdowns();
       if (user.role === "user") {
         if (isWhUser && !hasUserPerm("u_request")) showTab("warehouse");
@@ -1049,6 +1080,7 @@
       if (notifTimer) clearInterval(notifTimer);
       localStorage.removeItem("transport_user");
       currentUser = null;
+      updateBulkConfirmOtherBtn();
       document.getElementById("app-screen").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
       document.getElementById("login-pass").value = "";
@@ -1202,6 +1234,7 @@
     function changeWhPage(delta) { whCurrentPage += delta; renderWhHistory(); }
 
     async function loadWarehouse() {
+      updateBulkConfirmOtherBtn();
       const { data } = await db.from("trips").select("*").neq("request_status", "rejected").order("trip_date", { ascending: false }).order("id", { ascending: false });
       whTripsCache = data || []; const pending = []; whHistoryCache = [];
       whTripsCache.forEach(t => {
@@ -1291,6 +1324,9 @@
       closeAllModals(); await loadWarehouse(); showToast(`تم تسجيل ${action} بنجاح`, "bg-teal-600");
     }
     async function confirmAllOtherWarehouse() {
+      if (!canConfirmOtherWarehouse()) {
+        return showToast("ليس لديك صلاحية التأكيد الجماعي لمخزن أخرى", "bg-red-600");
+      }
       const target = whTripsCache.filter(t => (t.warehouses || []).includes("أخرى") && !(t.warehouse_confirmations || {})["أخرى"]);
       if (!target.length) return showToast("لا توجد نقلات معلقة في مخزن أخرى", "bg-slate-600");
       if (!confirm(`تأكيد ${target.length} نقلة في مخزن (أخرى)؟`)) return;
