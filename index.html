@@ -66,6 +66,20 @@
   </style>
 </head>
 <body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ic-truck" viewBox="0 0 24 24"><path d="M1 4h13v11H1z"/><path d="M14 8h4l3 3v4h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></symbol>
+<symbol id="ic-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+<symbol id="ic-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="ic-package" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 22V12"/></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+<symbol id="ic-wallet" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7V5a2 2 0 0 1 2-2h11v4"/><path d="M17 13h.01"/></symbol>
+<symbol id="ic-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></symbol>
+<symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+<symbol id="ic-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/><path d="M12 8v4l3 2"/></symbol>
+<symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></symbol>
+<symbol id="ic-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></symbol>
+<symbol id="ic-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11a2 2 0 1 1 0 4z"/></symbol>
+</defs></svg>
 
   <div id="toast-box" class="fixed bottom-4 left-4 z-[80] space-y-2 pointer-events-none max-w-sm"></div>
   <datalist id="customers-list"></datalist>
@@ -101,51 +115,95 @@
     <div id="mobile-drawer-backdrop" class="hidden fixed inset-0 bg-black/50 z-30 md:hidden" onclick="toggleMobileDrawer(false)"></div>
 
     <!-- القائمة الجانبية -->
-    <aside id="main-sidebar" class="fixed top-0 right-0 h-full w-64 bg-white dark:bg-slate-800 border-l border-slate-200 dark:border-slate-700 z-40 transition-transform duration-200 translate-x-full md:translate-x-0 flex flex-col no-print">
-      <div class="p-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between">
-        <div>
-          <div class="font-extrabold text-navy dark:text-white text-lg">إدارة النقل</div>
-          <div id="user-badge-name" class="text-xs font-bold text-teal-600"></div>
-          <div id="user-badge-role" class="text-[11px] text-slate-400"></div>
+    <aside id="main-sidebar" class="fixed top-0 right-0 h-full w-64 bg-white dark:bg-slate-800 border-l border-slate-200/80 dark:border-slate-700 z-40 transition-transform duration-200 translate-x-full md:translate-x-0 flex flex-col no-print">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-700">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-navy text-white grid place-items-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-truck"/></svg>
+          </div>
+          <div class="leading-tight min-w-0">
+            <div class="font-extrabold text-navy dark:text-white text-[14.5px]">إدارة النقل</div>
+            <div id="user-badge-name" class="text-[11px] font-bold text-teal-600 truncate"></div>
+            <div id="user-badge-role" class="text-[10px] text-slate-400 truncate"></div>
+          </div>
         </div>
-        <button onclick="toggleMobileDrawer(false)" class="md:hidden text-xl font-bold text-slate-400" aria-label="إغلاق">✕</button>
+        <button onclick="toggleMobileDrawer(false)" class="md:hidden w-8 h-8 rounded-lg text-slate-400 grid place-items-center" aria-label="إغلاق">✕</button>
       </div>
-      <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
-        <button id="nav-user-request" onclick="showTab('user-request')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"><span>طلب نقلة جديدة</span></button>
-        <button id="nav-user-history" onclick="showTab('user-history')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"><span>متابعة طلباتي</span><span id="user-notif-badge" class="hidden bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full">0</span></button>
-        <button id="nav-warehouse" onclick="showTab('warehouse')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"><span>لوحة المخازن</span><span id="wh-notif-badge" class="hidden bg-amber-500 text-white text-[10px] px-2 py-0.5 rounded-full">0</span></button>
-        <button id="nav-requests" onclick="showTab('requests')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"><span>طلبات النقل</span><span id="admin-notif-badge" class="hidden bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full">0</span></button>
-        <button id="nav-pricing" onclick="showTab('pricing')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between"><span>بانتظار التسعير</span><span id="pricing-notif-badge" class="hidden bg-amber-500 text-white text-[10px] px-2 py-0.5 rounded-full">0</span></button>
-        <button id="nav-register" onclick="showTab('register')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">تسجيل نقلة</button>
-        <button id="nav-dashboard" onclick="showTab('dashboard')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">لوحة الإحصائيات</button>
-        <button id="nav-log" onclick="showTab('log')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">سجل الحركة</button>
-        <button id="nav-monthly" onclick="showTab('monthly')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">التقرير الشهري والسداد</button>
-        <button id="nav-annual" onclick="showTab('annual')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">التقرير السنوي</button>
-        <button id="nav-settings" onclick="showTab('settings')" class="nav-btn w-full text-right px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700">الإعدادات</button>
+      <nav class="flex-1 overflow-y-auto px-2.5 py-3">
+        <div class="px-3 pb-1.5 text-[10px] font-extrabold tracking-wide text-slate-400">العمليات</div>
+        <button id="nav-user-request" onclick="showTab('user-request')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-plus"/></svg>
+          <span class="flex-1 text-right">طلب نقلة جديدة</span>
+        </button>
+        <button id="nav-user-history" onclick="showTab('user-history')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-list"/></svg>
+          <span class="flex-1 text-right">متابعة طلباتي</span>
+          <span id="user-notif-badge" class="hidden bg-red-500 text-white text-[10px] font-extrabold px-1.5 min-w-[18px] h-[18px] rounded-full grid place-items-center">0</span>
+        </button>
+        <button id="nav-warehouse" onclick="showTab('warehouse')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-package"/></svg>
+          <span class="flex-1 text-right">لوحة المخازن</span>
+          <span id="wh-notif-badge" class="hidden bg-amber-500 text-white text-[10px] font-extrabold px-1.5 min-w-[18px] h-[18px] rounded-full grid place-items-center">0</span>
+        </button>
+        <button id="nav-requests" onclick="showTab('requests')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-check"/></svg>
+          <span class="flex-1 text-right">طلبات النقل</span>
+          <span id="admin-notif-badge" class="hidden bg-red-500 text-white text-[10px] font-extrabold px-1.5 min-w-[18px] h-[18px] rounded-full grid place-items-center">0</span>
+        </button>
+        <button id="nav-pricing" onclick="showTab('pricing')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-wallet"/></svg>
+          <span class="flex-1 text-right">بانتظار التسعير</span>
+          <span id="pricing-notif-badge" class="hidden bg-amber-500 text-white text-[10px] font-extrabold px-1.5 min-w-[18px] h-[18px] rounded-full grid place-items-center">0</span>
+        </button>
+        <button id="nav-register" onclick="showTab('register')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-file"/></svg>
+          <span class="flex-1 text-right">تسجيل نقلة</span>
+        </button>
+        <div class="px-3 pt-3 pb-1.5 text-[10px] font-extrabold tracking-wide text-slate-400">التقارير</div>
+        <button id="nav-dashboard" onclick="showTab('dashboard')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-grid"/></svg>
+          <span class="flex-1 text-right">لوحة الإحصائيات</span>
+        </button>
+        <button id="nav-log" onclick="showTab('log')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-history"/></svg>
+          <span class="flex-1 text-right">سجل الحركة</span>
+        </button>
+        <button id="nav-monthly" onclick="showTab('monthly')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-calendar"/></svg>
+          <span class="flex-1 text-right">التقرير الشهري والسداد</span>
+        </button>
+        <button id="nav-annual" onclick="showTab('annual')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-chart"/></svg>
+          <span class="flex-1 text-right">التقرير السنوي</span>
+        </button>
+        <button id="nav-settings" onclick="showTab('settings')" class="nav-btn w-full flex items-center gap-2.5 px-3 h-10 rounded-xl text-[13px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <svg class="w-[18px] h-[18px] shrink-0 opacity-70" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-settings"/></svg>
+          <span class="flex-1 text-right">الإعدادات</span>
+        </button>
       </nav>
-      <div class="p-3 border-t border-slate-100 dark:border-slate-700 flex gap-2">
+      <div class="p-2.5 border-t border-slate-100 dark:border-slate-700 flex gap-2">
         <button onclick="toggleDarkMode()" class="flex-1 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 font-bold text-sm" aria-label="تبديل الوضع الليلي"><span class="dark-icon-label">🌙</span></button>
         <button onclick="logout()" class="flex-1 h-10 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 font-bold text-xs">خروج</button>
       </div>
     </aside>
 
     <!-- الشريط العلوي -->
-    <header id="main-header" class="sticky top-0 z-20 md:mr-64 bg-white/90 dark:bg-slate-800/90 backdrop-blur border-b border-slate-200 dark:border-slate-700 px-4 h-16 flex items-center justify-between no-print">
-      <div class="flex items-center gap-3">
-        <button onclick="toggleMobileDrawer(true)" class="md:hidden w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 font-bold" aria-label="القائمة">☰</button>
-        <button onclick="toggleDesktopSidebar()" class="hidden md:flex w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 items-center justify-center font-bold" aria-label="القائمة">☰</button>
-        <div>
-          <h2 id="top-page-title" class="font-extrabold text-navy dark:text-white text-base">لوحة الإحصائيات</h2>
-          <div id="top-breadcrumb" class="text-[11px] text-slate-400">الرئيسية</div>
+    <header id="main-header" class="sticky top-0 z-20 md:mr-64 bg-white/85 dark:bg-slate-800/85 backdrop-blur border-b border-slate-200/80 dark:border-slate-700 px-3 sm:px-4 h-16 flex items-center justify-between gap-2 no-print">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="toggleMobileDrawer(true)" class="md:hidden w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 grid place-items-center font-bold" aria-label="القائمة">☰</button>
+        <button onclick="toggleDesktopSidebar()" class="hidden md:grid w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 place-items-center font-bold" aria-label="القائمة">☰</button>
+        <div class="min-w-0">
+          <h2 id="top-page-title" class="font-extrabold text-navy dark:text-white text-[15px] leading-tight truncate">لوحة الإحصائيات</h2>
+          <div id="top-breadcrumb" class="text-[11px] text-slate-400 truncate">الرئيسية</div>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="last-updated-label" class="hidden sm:inline text-[11px] text-slate-400"></span>
-        <button onclick="refreshCurrentTab()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center" aria-label="تحديث"><span id="global-refresh-icon">↻</span></button>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <span id="last-updated-label" class="hidden sm:inline text-[11px] text-slate-400 ml-1"></span>
+        <button onclick="refreshCurrentTab()" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 grid place-items-center" aria-label="تحديث"><span id="global-refresh-icon">↻</span></button>
         <div id="top-notif-wrapper" class="relative">
-          <button onclick="toggleTopNotifDropdown(event)" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 relative flex items-center justify-center">
+          <button onclick="toggleTopNotifDropdown(event)" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 relative grid place-items-center" aria-label="الإشعارات">
             <span>🔔</span>
-            <span id="top-notif-badge" class="hidden absolute -top-1 -left-1 bg-red-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+            <span id="top-notif-badge" class="hidden absolute -top-1 -left-1 bg-red-500 text-white text-[10px] font-extrabold px-1.5 rounded-full">0</span>
           </button>
           <div id="top-notif-dropdown" class="hidden absolute left-0 mt-2 w-72 bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50">
             <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-900 text-xs font-bold border-b border-slate-200 dark:border-slate-700">الإشعارات</div>
@@ -357,36 +415,68 @@
       </section>
 
       <!-- 7. لوحة الإحصائيات -->
-      <section id="tab-dashboard" class="tab-section hidden space-y-4">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <section id="tab-dashboard" class="tab-section hidden space-y-4 lg:space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
           <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700">
-            <div class="text-xs text-slate-400 font-bold">إجمالي النقلات</div>
-            <div id="kpi-count" class="text-2xl font-extrabold text-navy dark:text-white mt-1">0</div>
-            <div id="kpi-this-month" class="text-[11px] text-teal-600 font-bold mt-1"></div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-navy dark:text-slate-200 grid place-items-center">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-truck"/></svg>
+              </div>
+              <span id="kpi-this-month" class="text-[11px] font-extrabold text-teal-600"></span>
+            </div>
+            <div class="text-[11.5px] font-bold text-slate-400">إجمالي النقلات</div>
+            <div id="kpi-count" class="text-[26px] leading-tight font-extrabold text-navy dark:text-white mt-0.5">0</div>
           </div>
           <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700">
-            <div class="text-xs text-slate-400 font-bold">إجمالي التكلفة</div>
-            <div id="kpi-cost" class="text-2xl font-extrabold text-navy dark:text-white mt-1">0</div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-navy dark:text-slate-200 grid place-items-center">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-wallet"/></svg>
+              </div>
+              <span class="text-[11px] font-extrabold text-slate-400">ج.م</span>
+            </div>
+            <div class="text-[11.5px] font-bold text-slate-400">إجمالي التكلفة</div>
+            <div id="kpi-cost" class="text-[26px] leading-tight font-extrabold text-navy dark:text-white mt-0.5">0</div>
           </div>
           <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700">
-            <div class="text-xs text-slate-400 font-bold">المسدد</div>
-            <div id="kpi-paid" class="text-2xl font-extrabold text-teal-600 mt-1">0</div>
-            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full mt-2 overflow-hidden"><div id="kpi-paid-bar" class="h-full bg-teal-600" style="width:0%"></div></div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 grid place-items-center">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-check"/></svg>
+              </div>
+            </div>
+            <div class="text-[11.5px] font-bold text-slate-400">المسدد</div>
+            <div id="kpi-paid" class="text-[26px] leading-tight font-extrabold text-teal-600 mt-0.5">0</div>
+            <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full mt-2.5 overflow-hidden"><div id="kpi-paid-bar" class="h-full bg-teal-600 rounded-full transition-all" style="width:0%"></div></div>
           </div>
           <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700">
-            <div class="text-xs text-slate-400 font-bold">المديونية</div>
-            <div id="kpi-debt" class="text-2xl font-extrabold text-red-600 mt-1">0</div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-900/30 text-red-600 grid place-items-center">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#ic-chart"/></svg>
+              </div>
+            </div>
+            <div class="text-[11.5px] font-bold text-slate-400">المديونية</div>
+            <div id="kpi-debt" class="text-[26px] leading-tight font-extrabold text-red-600 mt-0.5">0</div>
             <div id="kpi-paid-pct" class="text-[11px] text-slate-400 font-bold mt-1"></div>
           </div>
         </div>
-        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 h-72"><canvas id="dash-chart"></canvas></div>
-        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 overflow-x-auto">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-navy dark:text-white text-[14px]">التكلفة والمسدد</h3>
+            <span class="text-[11px] text-slate-400 font-bold">آخر 12 شهر</span>
+          </div>
+          <div class="h-64"><canvas id="dash-chart"></canvas></div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
+            <h3 class="font-extrabold text-navy dark:text-white text-[14px]">ملخص الشركات</h3>
+          </div>
+          <div class="overflow-x-auto">
           <table class="w-full text-sm text-center">
             <thead class="bg-slate-50 dark:bg-slate-900 text-xs text-slate-500">
               <tr><th class="p-3 text-right">الشركة</th><th class="p-3">النقلات</th><th class="p-3">التكلفة</th><th class="p-3">المسدد</th><th class="p-3">المديونية</th><th class="p-3">الحالة</th></tr>
             </thead>
             <tbody id="dash-table-body" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
           </table>
+          </div>
         </div>
       </section>
 
