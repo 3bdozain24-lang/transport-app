@@ -17,6 +17,42 @@
     body { font-family: 'Cairo', sans-serif; background: #f1f5f9; }
     .hidden { display: none !important; }
     @media print { .no-print { display: none !important; } }
+
+    /* تحسين شكل الاسكرول بار للصفحة والجداول */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* تحسين شكل الاسكرول بار داخل القائمة الجانبية الداكنة */
+    .sidebar-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+    }
+    .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.4);
+    }
+    .sidebar-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+    }
   </style>
 </head>
 <body class="text-slate-800">
@@ -52,56 +88,115 @@
 
   <!-- 2. التطبيق الرئيسي -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col md:flex-row">
-    <aside class="bg-[#1E3A5F] text-white w-full md:w-64 md:min-h-screen p-4 flex flex-col justify-between no-print">
-      <div>
-        <div class="flex items-center justify-between md:block mb-4 md:mb-6 border-b border-slate-600 pb-4">
+    <!-- القائمة الجانبية: ثابتة تماماً لا تتحرك مع الاسكرول -->
+    <aside class="bg-[#1E3A5F] text-white w-full md:w-64 md:fixed md:top-0 md:right-0 md:h-screen flex flex-col no-print z-40 shadow-lg">
+      <!-- الهيدر العلوي للقائمة الجانبية (ثابت بالأعلى) -->
+      <div class="flex items-center justify-between md:block p-5 pb-4 border-b border-white/10 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="text-3xl leading-none">🚚</div>
           <div>
-            <h2 class="text-xl font-bold">🚚 حركة النقل</h2>
-            <p id="user-badge" class="text-xs text-teal-300 mt-1"></p>
+            <h2 class="text-xl font-bold leading-tight">حركة النقل</h2>
+            <p id="user-badge" class="text-[11px] text-slate-300 mt-0.5"></p>
           </div>
-          <button onclick="logout()" class="md:hidden bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
-            <span>🚪</span><span>خروج</span>
-          </button>
         </div>
-        <nav class="flex md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0">
-          <button onclick="showTab('user-request')" id="nav-user-request" class="user-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📩 طلب نقلة جديدة</button>
-          <button onclick="showTab('user-history')" id="nav-user-history" class="user-only nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
-            <span>📦 طلباتي</span>
-            <span id="user-notif-badge" class="hidden bg-green-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-          </button>
-          <button onclick="showTab('warehouse')" id="nav-warehouse" class="nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
-            <span>🏭 المخازن</span>
-            <span id="wh-notif-badge" class="hidden bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-          </button>
-
-          <button onclick="showTab('requests')" id="nav-requests" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
-            <span>🔔 طلبات النقل</span>
-            <span id="admin-notif-badge" class="hidden bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-          </button>
-          <button onclick="showTab('pricing')" id="nav-pricing" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700 flex items-center justify-between gap-2">
-            <span>💰 بانتظار التسعير</span>
-            <span id="pricing-notif-badge" class="hidden bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-          </button>
-          <button onclick="showTab('register')" id="nav-register" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📝 تسجيل نقلة</button>
-          <button onclick="showTab('dashboard')" id="nav-dashboard" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📊 الإحصائيات</button>
-          <button onclick="showTab('log')" id="nav-log" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📋 سجل الحركة</button>
-          <button onclick="showTab('monthly')" id="nav-monthly" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">💳 التقرير والسداد</button>
-          <button onclick="showTab('annual')" id="nav-annual" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">📅 التقرير السنوي</button>
-          <button onclick="showTab('settings')" id="nav-settings" class="perm-btn nav-btn text-right px-4 py-2.5 rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-slate-700">⚙️ الإعدادات</button>
-        </nav>
-      </div>
-      <button onclick="logout()" class="hidden md:flex items-center justify-center gap-2 w-full bg-red-600 hover:bg-red-700 py-2.5 rounded-xl font-bold text-sm mt-6 transition">
-        <span>🚪</span><span>تسجيل خروج</span>
-      </button>
-    </aside>
-
-    <main class="flex-1 p-4 md:p-8 overflow-y-auto">
-      <div class="flex items-center justify-between mb-6 pb-3 border-b border-slate-200 no-print">
-        <p id="top-user-info" class="text-sm font-bold text-[#1E3A5F]"></p>
-        <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl font-bold text-sm shadow-sm flex items-center gap-2 transition">
-          <span>🚪</span><span>تسجيل خروج</span>
+        <button onclick="logout()" class="md:hidden bg-white/10 hover:bg-red-600/80 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+          <span>🚪</span><span>خروج</span>
         </button>
       </div>
+
+      <!-- عناصر القائمة (اسكرول بار داخلي أنيق فقط عند الحاجة) -->
+      <nav class="sidebar-scroll flex md:flex-col gap-1 p-3 md:px-0 md:py-3 overflow-x-auto md:overflow-y-auto md:flex-1">
+        <button onclick="showTab('dashboard')" id="nav-dashboard" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center gap-3 transition">
+          <span>📊</span><span>لوحة الإحصائيات</span>
+        </button>
+        <button onclick="showTab('user-request')" id="nav-user-request" class="user-only nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center gap-3 transition">
+          <span>📩</span><span>طلب نقلة جديدة</span>
+        </button>
+        <button onclick="showTab('user-history')" id="nav-user-history" class="user-only nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-3"><span>📦</span><span>طلباتي</span></span>
+          <span id="user-notif-badge" class="hidden bg-green-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="showTab('register')" id="nav-register" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center gap-3 transition">
+          <span>➕</span><span>تسجيل نقلة</span>
+        </button>
+        <button onclick="showTab('requests')" id="nav-requests" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-3"><span>🔔</span><span>طلبات النقل</span></span>
+          <span id="admin-notif-badge" class="hidden bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="showTab('pricing')" id="nav-pricing" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-3"><span>💰</span><span>بانتظار التسعير</span></span>
+          <span id="pricing-notif-badge" class="hidden bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="showTab('log')" id="nav-log" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center gap-3 transition">
+          <span>📋</span><span>سجل الحركة</span>
+        </button>
+        <button onclick="showTab('warehouse')" id="nav-warehouse" class="nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-3"><span>🏭</span><span>لوحة المخازن</span></span>
+          <span id="wh-notif-badge" class="hidden bg-amber-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+        </button>
+        <button onclick="showTab('monthly')" id="nav-monthly" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center gap-3 transition">
+          <span>💳</span><span>التقرير والسداد</span>
+        </button>
+        <button onclick="showTab('annual')" id="nav-annual" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center gap-3 transition">
+          <span>📅</span><span>التقرير السنوي</span>
+        </button>
+        <button onclick="showTab('settings')" id="nav-settings" class="perm-btn nav-btn text-right px-5 py-3 md:rounded-none rounded-xl font-semibold text-sm whitespace-nowrap hover:bg-white/10 flex items-center gap-3 transition">
+          <span>⚙️</span><span>الإعدادات</span>
+        </button>
+      </nav>
+
+      <!-- زر تسجيل الخروج مثبت دائماً في أسفل القائمة الجانبية -->
+      <div class="hidden md:block border-t border-white/15 shrink-0 bg-[#1E3A5F]">
+        <button onclick="logout()" class="w-full px-5 py-4 text-slate-200 hover:bg-red-600/20 hover:text-white font-semibold text-sm flex items-center gap-3 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span>تسجيل خروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي مع إزاحة لليمين بعرض القائمة الجانبية -->
+    <main class="flex-1 flex flex-col min-w-0 md:mr-64">
+      <!-- الشريط العلوي الأبيض النظيف (مثبت بالأعلى تماماً) -->
+      <header class="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between sticky top-0 md:fixed md:top-0 md:left-0 md:right-64 z-30 no-print shadow-sm">
+        <!-- اليمين: رسالة الترحيب والتاريخ -->
+        <div>
+          <p id="top-user-info" class="text-base md:text-lg font-bold text-[#1E3A5F]"></p>
+          <p id="top-arabic-date" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+
+        <!-- اليسار: زر جرس الإشعارات وزر السهم الدائري -->
+        <div class="flex items-center gap-3">
+          <div class="relative" id="top-notif-wrapper">
+            <button id="top-notif-btn" type="button" onclick="toggleTopNotifDropdown(event)" class="relative text-slate-500 hover:text-[#1E3A5F] w-9 h-9 rounded-full flex items-center justify-center transition" title="الإشعارات">
+              <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 22a2.5 2.5 0 002.45-2h-4.9A2.5 2.5 0 0012 22zm6.36-6l-1.36-1.36V10a5 5 0 00-4-4.9V4a1 1 0 10-2 0v1.1A5 5 0 007 10v4.64L5.64 16A1 1 0 006.35 17.7h11.3a1 1 0 00.71-1.7z"/>
+              </svg>
+              <span id="top-notif-badge" class="hidden absolute top-1 left-1 w-2.5 h-2.5 bg-red-500 border-2 border-white rounded-full"></span>
+            </button>
+
+            <div id="top-notif-dropdown" class="hidden absolute left-0 mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-50">
+              <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <span class="text-sm font-bold text-[#1E3A5F]">الإشعارات الحالية</span>
+                <button type="button" onclick="checkNotifications()" class="text-xs text-blue-600 font-bold hover:underline">تحديث</button>
+              </div>
+              <div id="top-notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-sm">
+                <div class="p-4 text-center text-slate-400 text-xs font-semibold">لا توجد إشعارات جديدة</div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="toggleTopNotifDropdown(event)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" title="عرض الإشعارات">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- محتوى الصفحة (مع مسافة علوية تعوض الهيدر المثبت على الكمبيوتر) -->
+      <div class="p-4 md:p-8 md:pt-24 flex-1">
 
       <!-- تبويب المستخدم 1: طلب نقلة جديدة -->
       <section id="tab-user-request" class="tab-section hidden">
@@ -173,23 +268,23 @@
           <h2 class="text-2xl font-bold text-[#1E3A5F]">📦 طلباتي وحالتها</h2>
           <button onclick="loadUserHistory()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">🔄 تحديث</button>
         </div>
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+        <div class="bg-white rounded-2xl shadow-sm p-4 md:p-6 border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
             <thead>
-              <tr class="bg-[#1E3A5F] text-white">
-                <th class="p-3">م</th>
-                <th class="p-3">التاريخ</th>
-                <th class="p-3">العميل</th>
-                <th class="p-3">من ← إلى</th>
-                <th class="p-3">عدد العربيات</th>
-                <th class="p-3">المخازن وحالة التأكيد</th>
-                <th class="p-3">العنوان وتفاصيل الشحنة</th>
-                <th class="p-3">شركة الشحن</th>
-                <th class="p-3">السائق</th>
-                <th class="p-3">حالة الطلب</th>
+              <tr class="text-slate-500 border-b border-slate-200 text-xs">
+                <th class="py-3.5 px-2 font-bold">م</th>
+                <th class="py-3.5 px-2 font-bold">التاريخ</th>
+                <th class="py-3.5 px-2 font-bold text-right">العميل</th>
+                <th class="py-3.5 px-2 font-bold">من ← إلى</th>
+                <th class="py-3.5 px-2 font-bold">عدد العربيات</th>
+                <th class="py-3.5 px-2 font-bold">المخازن وحالة التأكيد</th>
+                <th class="py-3.5 px-2 font-bold text-right">العنوان وتفاصيل الشحنة</th>
+                <th class="py-3.5 px-2 font-bold">شركة الشحن</th>
+                <th class="py-3.5 px-2 font-bold">السائق</th>
+                <th class="py-3.5 px-2 font-bold">حالة الطلب</th>
               </tr>
             </thead>
-            <tbody id="user-history-body"></tbody>
+            <tbody id="user-history-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -250,22 +345,22 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="p-4 md:p-6 overflow-x-auto">
             <table class="w-full text-sm text-center border-collapse">
               <thead>
-                <tr class="bg-[#1E3A5F] text-white">
-                  <th class="p-3">م</th>
-                  <th class="p-3">التاريخ</th>
-                  <th class="p-3">العميل</th>
-                  <th class="p-3">من ← إلى</th>
-                  <th class="p-3">عدد العربيات</th>
-                  <th class="p-3">العنوان والشحنة</th>
-                  <th class="p-3">شركة الشحن</th>
-                  <th class="p-3">السائق</th>
-                  <th class="p-3">تفاصيل التأكيد واسم المؤكّد</th>
+                <tr class="text-slate-500 border-b border-slate-200 text-xs">
+                  <th class="py-3.5 px-2 font-bold">م</th>
+                  <th class="py-3.5 px-2 font-bold">التاريخ</th>
+                  <th class="py-3.5 px-2 font-bold text-right">العميل</th>
+                  <th class="py-3.5 px-2 font-bold">من ← إلى</th>
+                  <th class="py-3.5 px-2 font-bold">عدد العربيات</th>
+                  <th class="py-3.5 px-2 font-bold text-right">العنوان والشحنة</th>
+                  <th class="py-3.5 px-2 font-bold">شركة الشحن</th>
+                  <th class="py-3.5 px-2 font-bold">السائق</th>
+                  <th class="py-3.5 px-2 font-bold text-right">تفاصيل التأكيد واسم المؤكّد</th>
                 </tr>
               </thead>
-              <tbody id="wh-history-body"></tbody>
+              <tbody id="wh-history-body" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -384,25 +479,66 @@
         </div>
       </section>
 
-      <!-- تبويب الإحصائيات -->
-      <section id="tab-dashboard" class="tab-section hidden">
-        <h2 class="text-2xl font-bold text-[#1E3A5F] mb-4">📊 لوحة الإحصائيات وموقف المديونية</h2>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div class="bg-[#1E3A5F] text-white p-5 rounded-2xl shadow-sm"><p class="text-xs opacity-80">إجمالي النقلات</p><p id="kpi-count" class="text-2xl font-bold mt-1">0</p></div>
-          <div class="bg-blue-600 text-white p-5 rounded-2xl shadow-sm"><p class="text-xs opacity-80">إجمالي التكلفة</p><p id="kpi-cost" class="text-2xl font-bold mt-1">0</p></div>
-          <div class="bg-teal-600 text-white p-5 rounded-2xl shadow-sm"><p class="text-xs opacity-80">إجمالي المسدد</p><p id="kpi-paid" class="text-2xl font-bold mt-1">0</p></div>
-          <div class="bg-red-600 text-white p-5 rounded-2xl shadow-sm"><p class="text-xs opacity-80">المديونية المتبقية</p><p id="kpi-debt" class="text-2xl font-bold mt-1">0</p></div>
+      <!-- تبويب الإحصائيات: مطابق لتصميم الصورة -->
+      <section id="tab-dashboard" class="tab-section hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">📊</span>
+            <h2 class="text-2xl font-bold text-[#1E3A5F]">لوحة الإحصائيات وموقف المديونية</h2>
+          </div>
+          <button onclick="loadDashboard()" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>تحديث البيانات</span>
+          </button>
         </div>
-        <div class="bg-white rounded-2xl shadow-sm p-5 border border-slate-200 overflow-x-auto">
-          <h3 class="font-bold text-lg text-[#1E3A5F] mb-3">ملخص حساب كل شركة شحن</h3>
-          <table class="w-full text-sm text-center border-collapse">
-            <thead>
-              <tr class="bg-slate-100 text-[#1E3A5F]">
-                <th class="p-3 border">شركة الشحن</th><th class="p-3 border">عدد النقلات</th><th class="p-3 border">الإجمالي</th><th class="p-3 border">المسدد</th><th class="p-3 border">المتبقي (دين)</th>
-              </tr>
-            </thead>
-            <tbody id="dash-table-body"></tbody>
-          </table>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-[#1E3A5F] text-white p-6 rounded-2xl shadow-md text-center flex flex-col justify-center">
+            <p class="text-sm font-semibold opacity-90">إجمالي النقلات</p>
+            <p id="kpi-count" class="text-3xl font-bold mt-2">0 نقلة</p>
+            <p id="kpi-this-month" class="text-xs text-slate-300 mt-1.5">+0 هذا الشهر</p>
+          </div>
+          <div class="bg-blue-600 text-white p-6 rounded-2xl shadow-md text-center flex flex-col justify-center">
+            <p class="text-sm font-semibold opacity-90">إجمالي التكلفة</p>
+            <p id="kpi-cost" class="text-3xl font-bold mt-2">0 ج.م</p>
+          </div>
+          <div class="bg-teal-600 text-white p-6 rounded-2xl shadow-md text-center flex flex-col justify-center">
+            <p class="text-sm font-semibold opacity-90">إجمالي المسدد</p>
+            <p id="kpi-paid" class="text-3xl font-bold mt-2">0 ج.م</p>
+          </div>
+          <div class="bg-red-600 text-white p-6 rounded-2xl shadow-md text-center flex flex-col justify-center">
+            <p class="text-sm font-semibold opacity-90">المديونية المتبقية</p>
+            <p id="kpi-debt" class="text-3xl font-bold mt-2">0 ج.م</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm p-6 border border-slate-200 overflow-x-auto">
+            <h3 class="font-bold text-lg text-[#1E3A5F] mb-4">ملخص حساب كل شركة شحن</h3>
+            <table class="w-full text-sm text-center border-collapse">
+              <thead>
+                <tr class="text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-2 font-bold text-right">شركة الشحن</th>
+                  <th class="py-3 px-2 font-bold">عدد النقلات</th>
+                  <th class="py-3 px-2 font-bold">إجمالي التكلفة</th>
+                  <th class="py-3 px-2 font-bold">المسدد</th>
+                  <th class="py-3 px-2 font-bold">المتبقي (دين)</th>
+                  <th class="py-3 px-2 font-bold">الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="dash-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm p-6 border border-slate-200 flex flex-col">
+            <h3 class="font-bold text-lg text-[#1E3A5F]">ملخص بياني</h3>
+            <p class="text-xs text-slate-400 mt-0.5 mb-4">مقارنة التكلفة والمسدد شهرياً</p>
+            <div class="relative flex-1 min-h-[240px]">
+              <canvas id="dash-chart"></canvas>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -417,7 +553,6 @@
           </div>
         </div>
 
-        <!-- شريط البحث والفلاتر لسجل الحركة -->
         <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 mb-3 space-y-3">
           <input id="log-search" type="text" oninput="renderLogTable()" placeholder="🔍 ابحث برقم النقلة، اسم العميل، الهاتف، المحافظة، السائق، شركة الشحن..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
@@ -455,16 +590,27 @@
         </div>
 
         <div id="log-selection-bar" class="hidden mb-3 bg-blue-50 border border-blue-200 text-blue-900 px-4 py-2 rounded-xl text-sm font-bold"></div>
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+        <div class="bg-white rounded-2xl shadow-sm p-4 md:p-6 border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
             <thead>
-              <tr class="bg-[#1E3A5F] text-white">
-                <th class="p-3"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
-                <th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3">العميل والهاتف</th><th class="p-3">من ← إلى</th><th class="p-3">عدد العربيات</th><th class="p-3">العنوان وتفاصيل الشحنة</th>
-                <th class="p-3">المحافظة المسعّرة</th><th class="p-3">الشركة</th><th class="p-3">التكلفة</th><th class="p-3">السائق</th><th class="p-3">تأكيد المخازن</th><th class="p-3">الحالة</th><th class="p-3">إجراء</th>
+              <tr class="text-slate-500 border-b border-slate-200 text-xs">
+                <th class="py-3.5 px-2"><input type="checkbox" id="log-select-all" onchange="toggleSelectAll('log', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer" /></th>
+                <th class="py-3.5 px-2 font-bold">م</th>
+                <th class="py-3.5 px-2 font-bold">التاريخ</th>
+                <th class="py-3.5 px-2 font-bold text-right">العميل والهاتف</th>
+                <th class="py-3.5 px-2 font-bold">من ← إلى</th>
+                <th class="py-3.5 px-2 font-bold">عدد العربيات</th>
+                <th class="py-3.5 px-2 font-bold text-right">العنوان وتفاصيل الشحنة</th>
+                <th class="py-3.5 px-2 font-bold">المحافظة المسعّرة</th>
+                <th class="py-3.5 px-2 font-bold">الشركة</th>
+                <th class="py-3.5 px-2 font-bold">التكلفة</th>
+                <th class="py-3.5 px-2 font-bold">السائق</th>
+                <th class="py-3.5 px-2 font-bold">تأكيد المخازن</th>
+                <th class="py-3.5 px-2 font-bold">الحالة</th>
+                <th class="py-3.5 px-2 font-bold">إجراء</th>
               </tr>
             </thead>
-            <tbody id="log-table-body"></tbody>
+            <tbody id="log-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -481,15 +627,23 @@
           <button onclick="openPaymentModal()" class="bg-purple-700 text-white px-5 py-2 rounded-xl font-bold text-sm">💵 سداد وإصدار إيصال</button>
         </div>
         <div id="monthly-selection-bar" class="hidden mb-3 bg-purple-50 border border-purple-200 text-purple-900 px-4 py-2 rounded-xl text-sm font-bold"></div>
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+        <div class="bg-white rounded-2xl shadow-sm p-4 md:p-6 border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
             <thead>
-              <tr class="bg-[#1E3A5F] text-white">
-                <th class="p-3"><input type="checkbox" id="monthly-select-all" onchange="toggleSelectAll('monthly', this.checked)" class="w-4 h-4 accent-teal-500 cursor-pointer" /></th>
-                <th class="p-3">م</th><th class="p-3">التاريخ</th><th class="p-3">العميل</th><th class="p-3">العنوان</th><th class="p-3">المحافظة</th><th class="p-3">عدد العربيات</th><th class="p-3">التكلفة</th><th class="p-3">السائق</th><th class="p-3">الحالة</th>
+              <tr class="text-slate-500 border-b border-slate-200 text-xs">
+                <th class="py-3.5 px-2"><input type="checkbox" id="monthly-select-all" onchange="toggleSelectAll('monthly', this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer" /></th>
+                <th class="py-3.5 px-2 font-bold">م</th>
+                <th class="py-3.5 px-2 font-bold">التاريخ</th>
+                <th class="py-3.5 px-2 font-bold text-right">العميل</th>
+                <th class="py-3.5 px-2 font-bold text-right">العنوان</th>
+                <th class="py-3.5 px-2 font-bold">المحافظة</th>
+                <th class="py-3.5 px-2 font-bold">عدد العربيات</th>
+                <th class="py-3.5 px-2 font-bold">التكلفة</th>
+                <th class="py-3.5 px-2 font-bold">السائق</th>
+                <th class="py-3.5 px-2 font-bold">الحالة</th>
               </tr>
             </thead>
-            <tbody id="monthly-table-body"></tbody>
+            <tbody id="monthly-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -525,14 +679,20 @@
           <h3 class="font-bold text-[#1E3A5F] mb-3">📊 الرسم البياني لحجم التعامل</h3>
           <div class="h-72 relative"><canvas id="annual-chart"></canvas></div>
         </div>
-        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <h3 class="font-bold text-lg text-[#1E3A5F] mb-4">تفصيل أداء شركات الشحن</h3>
           <table class="w-full text-sm text-center border-collapse">
             <thead>
-              <tr class="bg-slate-100 text-[#1E3A5F]">
-                <th class="p-3 border">شركة الشحن</th><th class="p-3 border">عدد النقلات</th><th class="p-3 border">إجمالي التكلفة</th><th class="p-3 border">المسدد</th><th class="p-3 border">المتبقي</th><th class="p-3 border">نسبة السداد</th>
+              <tr class="text-slate-500 border-b border-slate-200 text-xs">
+                <th class="py-3.5 px-2 font-bold text-right">شركة الشحن</th>
+                <th class="py-3.5 px-2 font-bold">عدد النقلات</th>
+                <th class="py-3.5 px-2 font-bold">إجمالي التكلفة</th>
+                <th class="py-3.5 px-2 font-bold">المسدد</th>
+                <th class="py-3.5 px-2 font-bold">المتبقي</th>
+                <th class="py-3.5 px-2 font-bold">نسبة السداد</th>
               </tr>
             </thead>
-            <tbody id="annual-table-body"></tbody>
+            <tbody id="annual-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -541,7 +701,6 @@
       <section id="tab-settings" class="tab-section hidden space-y-6">
         <h2 class="text-2xl font-bold text-[#1E3A5F]">⚙️ إدارة الشركات والأسعار والعملاء والمستخدمين</h2>
         
-        <!-- قسم إدارة شركات الشحن -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-[#1E3A5F] mb-1">🚚 إدارة شركات الشحن</h3>
           <p class="text-xs text-slate-500 mb-3">إضافة، تعديل اسم الشركة (مع تحديثه في كل نقلاتها ومدفوعاتها)، أو حذفها.</p>
@@ -565,7 +724,6 @@
           </div>
         </div>
 
-        <!-- قسم إدارة العملاء -->
         <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
           <h3 class="font-bold text-[#1E3A5F] mb-1">👥 إدارة العملاء وأرقام الهواتف</h3>
           <p class="text-xs text-slate-500 mb-4">يمكنك إضافة عميل جديد، تعديل أرقام هواتفه، أو حذفه من قائمة الاقتراحات التلقائية.</p>
@@ -598,7 +756,6 @@
           </div>
         </div>
 
-        <!-- قسم إدارة المستخدمين والصلاحيات -->
         <div id="owner-users-panel" class="hidden bg-white p-5 rounded-2xl shadow-sm border-2 border-amber-400">
           <h3 class="font-bold text-[#1E3A5F] mb-1">👑 إدارة المستخدمين وتحديد المخزن لكل يوسر</h3>
           <p class="text-xs text-slate-500 mb-4">عيّن لكل يوسر مخزن واحداً أو أكثر من المخازن الثلاثة لتصله إشعارات الشحنات الخاصة به.</p>
@@ -652,6 +809,7 @@
           <div id="users-list" class="space-y-2"></div>
         </div>
       </section>
+      </div>
     </main>
   </div>
 
@@ -923,10 +1081,44 @@
     let whFilteredForExport = [];
     let allUsersCache = [];
     let annualChartInstance = null;
+    let dashChartInstance = null;
     let lastAnnualRows = [];
     let notifTimer = null;
     let lastPendingCount = 0;
     let lastWhPendingCount = 0;
+
+    function toggleTopNotifDropdown(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById("top-notif-dropdown");
+      if (dd) dd.classList.toggle("hidden");
+    }
+    document.addEventListener("click", (e) => {
+      const wrapper = document.getElementById("top-notif-wrapper");
+      const dd = document.getElementById("top-notif-dropdown");
+      if (dd && wrapper && !wrapper.contains(e.target) && !e.target.closest('button[onclick*="toggleTopNotifDropdown"]')) {
+        dd.classList.add("hidden");
+      }
+    });
+
+    function renderTopNotifications(items) {
+      const total = items.reduce((sum, item) => sum + item.count, 0);
+      const badge = document.getElementById("top-notif-badge");
+      if (badge) {
+        badge.classList.toggle("hidden", total === 0);
+      }
+      const listEl = document.getElementById("top-notif-list");
+      if (!listEl) return;
+      if (!items.length) {
+        listEl.innerHTML = `<div class="p-4 text-center text-slate-400 text-xs font-semibold">لا توجد إشعارات جديدة</div>`;
+        return;
+      }
+      listEl.innerHTML = items.map(item => `
+        <button type="button" onclick="showTab('${item.tab}'); document.getElementById('top-notif-dropdown').classList.add('hidden');" class="w-full text-right px-4 py-3 hover:bg-slate-50 flex items-center justify-between gap-2 transition">
+          <span class="font-semibold text-slate-700">${item.label}</span>
+          <span class="${item.color} text-white text-xs font-bold px-2 py-0.5 rounded-full">${item.count}</span>
+        </button>
+      `).join("");
+    }
 
     const today = new Date();
     document.getElementById("f-date").value = getLocalToday();
@@ -949,6 +1141,12 @@
       document.getElementById("app-screen").classList.remove("hidden");
       document.getElementById("user-badge").textContent = `${user.username} (${roleLabel})`;
       document.getElementById("top-user-info").textContent = `مرحباً، ${user.username} — ${roleLabel}`;
+      document.getElementById("top-arabic-date").textContent = new Date().toLocaleDateString("ar-EG", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
 
       document.getElementById("nav-user-request").classList.toggle("hidden", !hasUserPerm("u_request"));
       document.getElementById("nav-user-history").classList.toggle("hidden", !hasUserPerm("u_history"));
@@ -1040,11 +1238,14 @@
 
     async function checkNotifications() {
       if (!currentUser) return;
+      const notifItems = [];
+
       if (hasPerm("requests")) {
         const { data } = await db.from("trips").select("id").eq("request_status", "pending");
         const count = (data || []).length;
         const badge = document.getElementById("admin-notif-badge");
         badge.textContent = count; badge.classList.toggle("hidden", count === 0);
+        if (count > 0) notifItems.push({ label: "🔔 طلبات نقل جديدة", count, tab: "requests", color: "bg-red-500" });
         if (count > lastPendingCount) {
           sendSystemNotification("🔔 طلب نقل جديد", `لديك ${count} طلب نقلة بانتظار المراجعة`);
           showToast(`🔔 وصل طلب نقل جديد! (${count} قيد الانتظار)`, "bg-amber-600");
@@ -1062,6 +1263,7 @@
           pBadge.textContent = pCount;
           pBadge.classList.toggle("hidden", pCount === 0);
         }
+        if (pCount > 0) notifItems.push({ label: "💰 شحنات بانتظار التسعير", count: pCount, tab: "pricing", color: "bg-amber-500" });
       }
 
       if (currentUser.role === "user" && hasUserPerm("u_history")) {
@@ -1071,6 +1273,7 @@
         const list = data || [];
         const badge = document.getElementById("user-notif-badge");
         badge.textContent = list.length; badge.classList.toggle("hidden", list.length === 0);
+        if (list.length > 0) notifItems.push({ label: "📦 تحديثات طلباتي", count: list.length, tab: "user-history", color: "bg-green-500" });
         for (const t of list) {
           const msg = t.request_status === "rejected"
             ? `تم رفض النقلة #${t.id} — السبب: ${t.reject_reason || "غير محدد"}`
@@ -1093,6 +1296,7 @@
         });
         const whBadge = document.getElementById("wh-notif-badge");
         whBadge.textContent = pendingCount; whBadge.classList.toggle("hidden", pendingCount === 0);
+        if (pendingCount > 0) notifItems.push({ label: "🏭 تأكيدات مخازن معلقة", count: pendingCount, tab: "warehouse", color: "bg-amber-500" });
         if (pendingCount > lastWhPendingCount) {
           const label = (currentUser.role === "owner" || currentUser.role === "admin") ? "شحنة أخرى بانتظار تأكيدك" : "شحنة لمخزنك بانتظار التأكيد";
           sendSystemNotification("🏭 إشعار مخزن", `لديك ${pendingCount} ${label}`);
@@ -1100,9 +1304,10 @@
         }
         lastWhPendingCount = pendingCount;
       }
+
+      renderTopNotifications(notifItems);
     }
 
-    // ====== قائمة بانتظار التسعير واعتماد الأونر ======
     async function loadPricingQueue() {
       const { data } = await db.from("trips")
         .select("*")
@@ -1172,7 +1377,6 @@
       await loadPricingQueue();
     }
 
-    // إدارة العملاء
     async function loadCustomers() {
       const { data } = await db.from("customers").select("*").order("name");
       customersCache = data || [];
@@ -1269,7 +1473,6 @@
       showToast(`🗑️ تم حذف العميل (${name})`, "bg-red-600");
     }
 
-    // إدارة شركات الشحن
     function renderCompaniesSettingsList() {
       const box = document.getElementById("settings-companies-list");
       if (!box) return;
@@ -1372,7 +1575,6 @@
       });
     }
 
-    // حساب التكلفة التلقائي: سعر العربية الواحدة × عدد العربيات
     function onGovChange() {
       const unitPrice = Number(govMap[document.getElementById("f-gov").value] ?? 0);
       const cars = Math.max(1, parseInt(document.getElementById("f-cars-count").value || 1, 10));
@@ -1388,7 +1590,6 @@
       document.getElementById("e-cost").value = unitPrice * cars;
     }
 
-    // طلب نقلة جديدة من اليوسر
     async function submitUserRequest() {
       const trip_date = document.getElementById("u-date").value || getLocalToday();
       const cars_count = Math.max(1, parseInt(document.getElementById("u-cars-count").value || 1, 10));
@@ -1441,27 +1642,29 @@
       const tbody = document.getElementById("user-history-body"); tbody.innerHTML = "";
       (data || []).forEach(t => {
         const reqBadge = t.request_status === "pending"
-          ? `<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded-lg text-xs font-bold">⏳ قيد مراجعة الأدمن</span>`
+          ? `<span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">⏳ قيد مراجعة الأدمن</span>`
           : t.request_status === "pending_owner_approval"
-            ? `<span class="bg-purple-100 text-purple-800 px-2 py-1 rounded-lg text-xs font-bold">👑 بانتظار اعتماد التسعير</span>`
+            ? `<span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">👑 بانتظار اعتماد التسعير</span>`
             : t.request_status === "rejected"
-              ? `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">❌ مرفوضة${t.reject_reason ? " — " + t.reject_reason : ""}</span>`
-              : `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">✅ تم تأكيد النقلة</span>`;
+              ? `<span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">❌ مرفوضة${t.reject_reason ? " — " + t.reject_reason : ""}</span>`
+              : `<span class="bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">✅ تم تأكيد النقلة</span>`;
         tbody.innerHTML += `
-          <tr class="border-b hover:bg-slate-50">
-            <td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td>
-            <td class="p-3 text-right"><div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div><div class="text-xs text-slate-500" dir="ltr">${t.phone1 || ""}</div></td>
-            <td class="p-3 font-semibold">${formatRouteSpan(t)}</td>
-            <td class="p-3 font-bold text-blue-700">${t.cars_count || 1}</td>
-            <td class="p-3">${renderWarehouseBadges(t)}</td>
-            <td class="p-3 text-right"><div>${t.route}</div>${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}${locationLink(t.location_url)}</td>
-            <td class="p-3 font-semibold">${t.company}</td><td class="p-3">${t.driver || "-"}</td><td class="p-3">${reqBadge}</td>
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-2 text-slate-500 font-semibold">${t.id}</td>
+            <td class="py-3.5 px-2 text-slate-600 whitespace-nowrap">${t.trip_date}</td>
+            <td class="py-3.5 px-2 text-right"><div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div><div class="text-xs text-slate-400" dir="ltr">${t.phone1 || ""}</div></td>
+            <td class="py-3.5 px-2 font-semibold text-slate-700 whitespace-nowrap">${formatRouteSpan(t)}</td>
+            <td class="py-3.5 px-2 font-bold text-blue-600">${t.cars_count || 1}</td>
+            <td class="py-3.5 px-2">${renderWarehouseBadges(t)}</td>
+            <td class="py-3.5 px-2 text-right"><div>${t.route}</div>${t.shipment_details ? `<div class="text-xs text-teal-700 mt-0.5"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}${locationLink(t.location_url)}</td>
+            <td class="py-3.5 px-2 font-semibold text-[#1E3A5F]">${t.company}</td>
+            <td class="py-3.5 px-2 text-slate-600">${t.driver || "-"}</td>
+            <td class="py-3.5 px-2">${reqBadge}</td>
           </tr>`;
       });
       document.getElementById("user-notif-badge").classList.add("hidden");
     }
 
-    // لوحة المخازن
     async function loadWarehouse() {
       const { data, error } = await db.from("trips")
         .select("id,trip_date,cars_count,customer_name,phone1,phone2,shipment_details,from_gov,to_gov,warehouses,warehouse_confirmations,route,location_url,company,driver,notes,request_status,warehouse_confirmed")
@@ -1597,25 +1800,25 @@
         whFilteredForExport.push({ trip: t, relevantWhs });
 
         tbody.innerHTML += `
-          <tr class="border-b hover:bg-slate-50">
-            <td class="p-3">${t.id}</td>
-            <td class="p-3">${t.trip_date}</td>
-            <td class="p-3 font-bold text-[#1E3A5F]">${t.customer_name || "-"}</td>
-            <td class="p-3 font-semibold">${formatRouteSpan(t)}</td>
-            <td class="p-3 font-bold text-blue-700">${t.cars_count || 1}</td>
-            <td class="p-3 text-right">
-              <div>${t.route}</div>
-              ${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-2 text-slate-500 font-semibold">${t.id}</td>
+            <td class="py-3.5 px-2 text-slate-600 whitespace-nowrap">${t.trip_date}</td>
+            <td class="py-3.5 px-2 font-bold text-[#1E3A5F] text-right">${t.customer_name || "-"}</td>
+            <td class="py-3.5 px-2 font-semibold text-slate-700 whitespace-nowrap">${formatRouteSpan(t)}</td>
+            <td class="py-3.5 px-2 font-bold text-blue-600">${t.cars_count || 1}</td>
+            <td class="py-3.5 px-2 text-right">
+              <div class="text-slate-700">${t.route}</div>
+              ${t.shipment_details ? `<div class="text-xs text-teal-700 mt-0.5"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}
               ${locationLink(t.location_url)}
             </td>
-            <td class="p-3">${t.company || "-"}</td>
-            <td class="p-3">${t.driver || "-"}</td>
-            <td class="p-3 text-right">${renderWarehouseBadgesDetailed(t, isAdminOrOwner && selectedWhs.length === 0 ? null : relevantWhs)}</td>
+            <td class="py-3.5 px-2 font-semibold text-[#1E3A5F]">${t.company || "-"}</td>
+            <td class="py-3.5 px-2 text-slate-600">${t.driver || "-"}</td>
+            <td class="py-3.5 px-2 text-right">${renderWarehouseBadgesDetailed(t, isAdminOrOwner && selectedWhs.length === 0 ? null : relevantWhs)}</td>
           </tr>`;
       });
 
       if (!whFilteredForExport.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-slate-400 font-bold">لا توجد تأكيدات مطابقة للفترة أو البحث المحدد</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-slate-400 font-bold">لا توجد تأكيدات مطابقة للفترة أو البحث المحدد</td></tr>`;
       }
     }
 
@@ -1684,7 +1887,6 @@
       showToast(`✅ تم تسجيل (${action}) لـ ${whName} في النقلة #${id}`, "bg-teal-700");
     }
 
-    // طلبات النقل عند الأدمن/الأونر
     async function loadAdminRequests() {
       const { data } = await db.from("trips").select("*").eq("request_status", "pending").order("id", { ascending: false });
       pendingRequests = data || [];
@@ -1817,7 +2019,6 @@
       }
     }
 
-    // استيراد Excel مع توحيد الشركات والمحافظات وإضافة الموردين الجدد تلقائياً
     function downloadExcelTemplate() {
       const sample = [{
         "التاريخ": getLocalToday(), "عدد العربيات": 1, "اسم العميل": "أحمد محمد", "هاتف 1": "01000000000", "هاتف 2": "",
@@ -1925,7 +2126,6 @@
       event.target.value = "";
     }
 
-    // لوحة الإحصائيات: تستبعد الشحنات بدون سعر (cost = 0) أو بانتظار اعتماد الأونر
     async function loadDashboard() {
       const [{ data: trips }, { data: payments }] = await Promise.all([
         db.from("trips").select("*").eq("request_status", "confirmed").gt("cost", 0),
@@ -1934,7 +2134,12 @@
       const tList = trips || [];
       const pList = payments || [];
 
+      const now = new Date();
+      const curYear = now.getFullYear();
+      const curMonth = now.getMonth() + 1;
+
       const totalCount = tList.length;
+      const thisMonthCount = tList.filter(t => Number(t.year) === curYear && Number(t.month) === curMonth).length;
       const totalCost = tList.reduce((s, t) => s + Number(t.cost), 0);
 
       const stats = {};
@@ -1953,21 +2158,69 @@
       const rowsHtml = Object.entries(stats).map(([comp, s]) => {
         const effectivePaid = Math.max(s.paidTrips, s.paidTable);
         totalPaid += effectivePaid;
-        const debt = s.total - effectivePaid;
-        return `<tr>
-          <td class="p-3 border font-bold">${comp}</td>
-          <td class="p-3 border">${s.cnt}</td>
-          <td class="p-3 border">${s.total.toLocaleString()}</td>
-          <td class="p-3 border text-teal-700 font-bold">${effectivePaid.toLocaleString()}</td>
-          <td class="p-3 border text-red-600 font-bold">${debt.toLocaleString()}</td>
+        const debt = Math.max(0, s.total - effectivePaid);
+        const statusBadge = debt > 0
+          ? `<span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-bold">معلق</span>`
+          : `<span class="bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-xs font-bold">خالص</span>`;
+
+        return `<tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-2 font-bold text-[#1E3A5F] text-right">${comp}</td>
+          <td class="py-3.5 px-2 text-slate-600 font-semibold">${s.cnt} نقلة</td>
+          <td class="py-3.5 px-2 text-slate-700 font-semibold">${s.total.toLocaleString()} ج.م</td>
+          <td class="py-3.5 px-2 text-slate-700 font-semibold">${effectivePaid.toLocaleString()} ج.م</td>
+          <td class="py-3.5 px-2 ${debt > 0 ? 'text-red-600' : 'text-slate-400'} font-bold">${debt > 0 ? debt.toLocaleString() + ' ج.م' : '-'}</td>
+          <td class="py-3.5 px-2">${statusBadge}</td>
         </tr>`;
       }).join("");
 
-      document.getElementById("kpi-count").textContent = totalCount;
-      document.getElementById("kpi-cost").textContent = totalCost.toLocaleString() + " ج.م";
-      document.getElementById("kpi-paid").textContent = totalPaid.toLocaleString() + " ج.م";
-      document.getElementById("kpi-debt").textContent = (totalCost - totalPaid).toLocaleString() + " ج.م";
-      document.getElementById("dash-table-body").innerHTML = rowsHtml;
+      document.getElementById("kpi-count").textContent = `${totalCount} نقلة`;
+      document.getElementById("kpi-this-month").textContent = `+${thisMonthCount} هذا الشهر`;
+      document.getElementById("kpi-cost").textContent = `${totalCost.toLocaleString()} ج.م`;
+      document.getElementById("kpi-paid").textContent = `${totalPaid.toLocaleString()} ج.م`;
+      document.getElementById("kpi-debt").textContent = `${Math.max(0, totalCost - totalPaid).toLocaleString()} ج.م`;
+      document.getElementById("dash-table-body").innerHTML = rowsHtml || `<tr><td colspan="6" class="p-6 text-slate-400 font-bold">لا توجد بيانات حالياً</td></tr>`;
+
+      const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+      const costSeries = new Array(12).fill(0);
+      const paidTripsSeries = new Array(12).fill(0);
+      const paidTableSeries = new Array(12).fill(0);
+
+      tList.filter(t => Number(t.year) === curYear).forEach(t => {
+        if (t.month >= 1 && t.month <= 12) {
+          costSeries[t.month - 1] += Number(t.cost);
+          if (t.status === "Paid") paidTripsSeries[t.month - 1] += Number(t.cost);
+        }
+      });
+      pList.filter(p => Number(p.year) === curYear).forEach(p => {
+        if (p.month >= 1 && p.month <= 12) paidTableSeries[p.month - 1] += Number(p.amount);
+      });
+      const paidSeries = monthNames.map((_, i) => Math.max(paidTripsSeries[i], paidTableSeries[i]));
+
+      const ctx = document.getElementById("dash-chart");
+      if (ctx) {
+        if (dashChartInstance) dashChartInstance.destroy();
+        dashChartInstance = new Chart(ctx.getContext("2d"), {
+          type: "bar",
+          data: {
+            labels: monthNames,
+            datasets: [
+              { label: "المسدد", data: paidSeries, backgroundColor: "#0D9488", borderRadius: 4, barPercentage: 0.85 },
+              { label: "التكلفة", data: costSeries, backgroundColor: "#1E3A5F", borderRadius: 4, barPercentage: 0.85 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: true, position: "bottom", labels: { font: { family: "Cairo" }, boxWidth: 12 } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { family: "Cairo", size: 10 } } },
+              y: { beginAtZero: true, grid: { color: "#f1f5f9" }, ticks: { font: { family: "Cairo", size: 10 } } }
+            }
+          }
+        });
+      }
     }
 
     async function loadLog() {
@@ -2008,24 +2261,36 @@
       document.getElementById("log-select-all").checked = false;
       document.getElementById("log-table-body").innerHTML = filtered.map(t => {
         const badge = t.status === "Paid"
-          ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`
-          : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
+          ? `<span class="bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">مدفوع</span>`
+          : `<span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">معلق (آجل)</span>`;
         return `
-          <tr class="border-b hover:bg-slate-50">
-            <td class="p-2"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" /></td>
-            <td class="p-2">${t.id}</td><td class="p-2">${t.trip_date}</td>
-            <td class="p-2 text-right"><div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div><div class="text-xs text-slate-500" dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</div></td>
-            <td class="p-2 font-semibold">${formatRouteSpan(t)}</td>
-            <td class="p-2 font-bold text-blue-700">${t.cars_count || 1}</td>
-            <td class="p-2 text-right"><div>${t.route}</div>${t.shipment_details ? `<div class="text-xs text-teal-700"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}${locationLink(t.location_url)}</td>
-            <td class="p-2">${normalizeGov(t.governorate)}</td><td class="p-2 font-semibold">${t.company}</td><td class="p-2 font-bold">${Number(t.cost).toLocaleString()}</td>
-            <td class="p-2">${t.driver || ""}</td><td class="p-2">${renderWarehouseBadges(t)}</td><td class="p-2">${badge}</td>
-            <td class="p-2 whitespace-nowrap space-x-2 space-x-reverse">
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-2"><input type="checkbox" class="log-cb w-4 h-4 accent-teal-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('log')" /></td>
+            <td class="py-3.5 px-2 text-slate-500 font-semibold">${t.id}</td>
+            <td class="py-3.5 px-2 text-slate-600 whitespace-nowrap">${t.trip_date}</td>
+            <td class="py-3.5 px-2 text-right">
+              <div class="font-bold text-[#1E3A5F]">${t.customer_name || "-"}</div>
+              <div class="text-xs text-slate-400" dir="ltr">${t.phone1 || ""}${t.phone2 ? " / " + t.phone2 : ""}</div>
+            </td>
+            <td class="py-3.5 px-2 font-semibold text-slate-700 whitespace-nowrap">${formatRouteSpan(t)}</td>
+            <td class="py-3.5 px-2 font-bold text-blue-600">${t.cars_count || 1}</td>
+            <td class="py-3.5 px-2 text-right">
+              <div class="text-slate-700">${t.route}</div>
+              ${t.shipment_details ? `<div class="text-xs text-teal-700 mt-0.5"><b>الشحنة:</b> ${t.shipment_details}</div>` : ""}
+              ${locationLink(t.location_url)}
+            </td>
+            <td class="py-3.5 px-2 text-slate-600">${normalizeGov(t.governorate)}</td>
+            <td class="py-3.5 px-2 font-bold text-[#1E3A5F]">${t.company}</td>
+            <td class="py-3.5 px-2 font-bold text-slate-800 whitespace-nowrap">${Number(t.cost).toLocaleString()} ج.م</td>
+            <td class="py-3.5 px-2 text-slate-600">${t.driver || "-"}</td>
+            <td class="py-3.5 px-2">${renderWarehouseBadges(t)}</td>
+            <td class="py-3.5 px-2">${badge}</td>
+            <td class="py-3.5 px-2 whitespace-nowrap space-x-2 space-x-reverse">
               <button onclick="openEditModal(${t.id})" class="text-blue-600 hover:underline font-bold text-xs">تعديل</button>
               <button onclick="deleteTrip(${t.id})" class="text-red-600 hover:underline font-bold text-xs">حذف</button>
             </td>
           </tr>`;
-      }).join("") || `<tr><td colspan="14" class="p-6 text-slate-400 font-bold">لا توجد نقلات مطابقة للبحث أو الفلتر</td></tr>`;
+      }).join("") || `<tr><td colspan="14" class="p-8 text-slate-400 font-bold">لا توجد نقلات مطابقة للبحث أو الفلتر</td></tr>`;
       updateSelectionBar("log");
     }
 
@@ -2109,9 +2374,23 @@
       allMonthlyTrips = trips || [];
       document.getElementById("monthly-select-all").checked = false;
       document.getElementById("monthly-table-body").innerHTML = allMonthlyTrips.map(t => {
-        const badge = t.status === "Paid" ? `<span class="bg-green-100 text-green-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>` : `<span class="bg-red-100 text-red-800 px-2 py-1 rounded-lg text-xs font-bold">${formatStatus(t.status)}</span>`;
-        return `<tr class="border-b hover:bg-slate-50"><td class="p-3"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td><td class="p-3">${t.id}</td><td class="p-3">${t.trip_date}</td><td class="p-3 font-bold">${t.customer_name || "-"}</td><td class="p-3 text-right">${t.route}</td><td class="p-3">${normalizeGov(t.governorate)}</td><td class="p-3 font-bold text-blue-700">${t.cars_count || 1}</td><td class="p-3 font-bold">${Number(t.cost).toLocaleString()}</td><td class="p-3">${t.driver || ""}</td><td class="p-3">${badge}</td></tr>`;
-      }).join("");
+        const badge = t.status === "Paid"
+          ? `<span class="bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">مدفوع</span>`
+          : `<span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">معلق (آجل)</span>`;
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-2"><input type="checkbox" class="monthly-cb w-4 h-4 accent-purple-600 cursor-pointer" value="${t.id}" data-cost="${t.cost}" onchange="updateSelectionBar('monthly')" /></td>
+            <td class="py-3.5 px-2 text-slate-500 font-semibold">${t.id}</td>
+            <td class="py-3.5 px-2 text-slate-600 whitespace-nowrap">${t.trip_date}</td>
+            <td class="py-3.5 px-2 font-bold text-[#1E3A5F] text-right">${t.customer_name || "-"}</td>
+            <td class="py-3.5 px-2 text-slate-700 text-right">${t.route}</td>
+            <td class="py-3.5 px-2 text-slate-600">${normalizeGov(t.governorate)}</td>
+            <td class="py-3.5 px-2 font-bold text-blue-600">${t.cars_count || 1}</td>
+            <td class="py-3.5 px-2 font-bold text-slate-800 whitespace-nowrap">${Number(t.cost).toLocaleString()} ج.م</td>
+            <td class="py-3.5 px-2 text-slate-600">${t.driver || "-"}</td>
+            <td class="py-3.5 px-2">${badge}</td>
+          </tr>`;
+      }).join("") || `<tr><td colspan="10" class="p-8 text-slate-400 font-bold">لا توجد نقلات لهذا الشهر</td></tr>`;
       updateSelectionBar("monthly");
     }
 
@@ -2153,7 +2432,6 @@
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, `${m}-${y}`); XLSX.writeFile(wb, `report_${comp}_${y}_${m}.xlsx`);
     }
 
-    // التقرير السنوي: يستبعد الشحنات بدون سعر (cost = 0) أو بانتظار اعتماد الأونر
     async function loadAnnualReport() {
       const y = Number(document.getElementById("a-year").value), m = document.getElementById("a-month").value, comp = document.getElementById("a-comp").value;
       let tQuery = db.from("trips").select("*").eq("year", y).eq("request_status", "confirmed").gt("cost", 0);
@@ -2183,18 +2461,23 @@
       document.getElementById("annual-table-body").innerHTML = Object.entries(compStats).map(([cName, s]) => {
         const paid = Math.max(s.paidTrips, s.paidTable);
         totalPaid += paid;
-        const debt = s.cost - paid;
+        const debt = Math.max(0, s.cost - paid);
         const pct = s.cost > 0 ? Math.min(100, Math.round((paid / s.cost) * 100)) : 0;
         lastAnnualRows.push({ الشركة: cName, عدد_النقلات: s.cnt, التكلفة: s.cost, المسدد: paid, المتبقي: debt, نسبة_السداد: pct + "%" });
-        return `<tr>
-          <td class="p-3 border font-bold">${cName}</td>
-          <td class="p-3 border">${s.cnt}</td>
-          <td class="p-3 border">${s.cost.toLocaleString()}</td>
-          <td class="p-3 border text-teal-700 font-bold">${paid.toLocaleString()}</td>
-          <td class="p-3 border text-red-600 font-bold">${debt.toLocaleString()}</td>
-          <td class="p-3 border">${pct}%</td>
+
+        const pctBadge = pct === 100
+          ? `<span class="bg-teal-100 text-teal-800 px-3 py-1 rounded-full text-xs font-bold">${pct}%</span>`
+          : `<span class="bg-slate-100 text-slate-700 px-3 py-1 rounded-full text-xs font-bold">${pct}%</span>`;
+
+        return `<tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-2 font-bold text-[#1E3A5F] text-right">${cName}</td>
+          <td class="py-3.5 px-2 text-slate-600 font-semibold">${s.cnt} نقلة</td>
+          <td class="py-3.5 px-2 text-slate-700 font-semibold">${s.cost.toLocaleString()} ج.م</td>
+          <td class="py-3.5 px-2 text-teal-700 font-bold">${paid.toLocaleString()} ج.م</td>
+          <td class="py-3.5 px-2 ${debt > 0 ? 'text-red-600' : 'text-slate-400'} font-bold">${debt > 0 ? debt.toLocaleString() + ' ج.م' : '-'}</td>
+          <td class="py-3.5 px-2">${pctBadge}</td>
         </tr>`;
-      }).join("");
+      }).join("") || `<tr><td colspan="6" class="p-8 text-slate-400 font-bold">لا توجد بيانات لهذه الفترة</td></tr>`;
 
       document.getElementById("a-kpi-count").textContent = totalCount;
       document.getElementById("a-kpi-cost").textContent = totalCost.toLocaleString() + " ج.م";
@@ -2240,7 +2523,6 @@
       XLSX.utils.book_append_sheet(wb, ws, "تحليل"); XLSX.writeFile(wb, `annual_${document.getElementById("a-year").value}.xlsx`);
     }
 
-    // الإعدادات وإدارة الصلاحيات وتعيين المخزن
     async function saveGovPrice() {
       const name = normalizeGov(document.getElementById("s-gov-name").value.trim()), price = parseFloat(document.getElementById("s-gov-price").value || 0);
       if (!name) return;
