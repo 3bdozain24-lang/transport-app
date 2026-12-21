@@ -574,7 +574,12 @@
           <div class="bg-white dark:bg-slate-800 p-3 rounded-2xl shadow-sm"><div class="text-xs text-slate-400">الإجمالي</div><div id="m-kpi-total" class="font-extrabold text-xl">0</div></div>
           <div class="bg-white dark:bg-slate-800 p-3 rounded-2xl shadow-sm"><div class="text-xs text-slate-400">المتبقي</div><div id="m-kpi-debt" class="font-extrabold text-xl text-red-600">0</div></div>
         </div>
-        <div id="monthly-selection-bar" class="hidden bg-purple-50 dark:bg-purple-900/30 text-purple-900 dark:text-purple-200 px-4 py-2 rounded-xl text-sm font-bold"></div>
+        <div id="monthly-selection-bar" class="hidden flex flex-wrap items-center gap-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-3 py-2 rounded-lg">
+          <span id="monthly-selection-text" class="text-[12.5px] font-bold flex-1 min-w-[110px] tabular-nums"></span>
+          <button id="monthly-select-all-mobile" onclick="toggleSelectAllMobile('monthly')" class="h-8 px-3 rounded-md bg-white/15 dark:bg-slate-900/10 text-[12px] font-extrabold whitespace-nowrap">تحديد الكل</button>
+          <button onclick="bulkMonthlyPaid()" class="h-8 px-3 rounded-md bg-white/15 dark:bg-slate-900/10 text-[12px] font-extrabold whitespace-nowrap">تعليم مدفوع</button>
+          <button onclick="bulkMonthlyUnpaid()" class="h-8 px-3 rounded-md bg-amber-500 text-white text-[12px] font-extrabold whitespace-nowrap">إرجاع لآجل</button>
+        </div>
         <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm overflow-x-auto">
           <table class="w-full text-sm text-center">
             <thead class="bg-slate-50 dark:bg-slate-900 text-xs text-slate-500">
@@ -898,7 +903,7 @@
       inp.type = inp.type === "password" ? "text" : "password";
     }
     function closeAllModals() {
-      document.querySelectorAll(".app-modal").forEach(m => m.classList.add("hidden"));
+      document.querySelectorAll(".app-modal, [id$='-modal']").forEach(m => m.classList.add("hidden"));
     }
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeAllModals();
@@ -2012,6 +2017,18 @@
           <td class="py-3 px-2"><button onclick="toggleTripPaid(${t.id}, ${t.status==='Paid'})" class="h-7 px-2 rounded-md text-[11px] font-bold ${t.status==='Paid'?'text-amber-700 bg-amber-50':'text-teal-700 bg-teal-50'}">${t.status==='Paid'?'إرجاع لآجل':'تعليم مدفوع'}</button></td>
         </tr>`).join("") || `<tr><td colspan="10" class="p-8 text-slate-400">لا توجد نقلات لهذا الشهر</td></tr>`;
     }
+    async function bulkMonthlySetStatus(status) {
+      const ids = checkedIds("monthly");
+      if (!ids.length) return showToast("حدد نقلة الأول", "bg-amber-600");
+      const label = status === "Paid" ? "مدفوعة" : "آجل";
+      if (!confirm(`تحويل ${ids.length} نقلة لـ ${label}؟`)) return;
+      await db.from("trips").update({ status }).in("id", ids);
+      await loadMonthly(); checkNotifications();
+      showToast(`تم تحديث ${ids.length} نقلة`, "bg-teal-600");
+    }
+    function bulkMonthlyPaid() { bulkMonthlySetStatus("Paid"); }
+    function bulkMonthlyUnpaid() { bulkMonthlySetStatus("Unpaid (Credit)"); }
+
     async function toggleTripPaid(id, isPaid) {
       const msg = isPaid ? "إرجاع النقلة لغير مدفوع؟ المبلغ هيرجع على المديونية." : "تعليم النقلة كمدفوعة؟";
       if (!confirm(msg)) return;
